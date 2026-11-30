@@ -53,7 +53,7 @@ const defaultReview: ReviewData = {
 function Review({ initialReview = defaultReview }: ReviewProps) {
     const [review, setReview] = useState<ReviewData>(initialReview);
 
-    const handleLike = () => {
+    function handleLike() {
         setReview((current) => {
             if (current.userReaction === "LIKE") {
                 return {
@@ -78,9 +78,9 @@ function Review({ initialReview = defaultReview }: ReviewProps) {
                 userReaction: "LIKE",
             };
         });
-    };
+    }
 
-    const handleDislike = () => {
+    function handleDislike() {
         setReview((current) => {
             if (current.userReaction === "DISLIKE") {
                 return {
@@ -105,11 +105,11 @@ function Review({ initialReview = defaultReview }: ReviewProps) {
                 userReaction: "DISLIKE",
             };
         });
-    };
+    }
 
-    const renderStars = (rating: number): string => {
+    function renderStars(rating:number){
         return "★".repeat(rating) + "☆".repeat(5 - rating);
-    };
+    }
 
     return (
         <div
