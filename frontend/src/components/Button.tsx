@@ -7,7 +7,7 @@ interface ButtonProps {
 
 function Button({label, disabled = false, type, onClick}: ButtonProps) {
 return (
-<button type={ type } disabled={disabled} onClick={ onClick } >{ label }</button>
+<button type={ type } disabled={disabled} onClick={ onClick } className="text-white border-2 bg-[#006494] rounded-xl py-2 p-3 hover:bg-white hover:text-[#00A6FB] hover:border-2">{ label }</button>
     )
 }
 
