@@ -9,12 +9,12 @@
 .dashboard-app {
   --bg: #f4f4f8;
   --surface: #ffffff;
-  --border: #e7e7ef;
+  --border: #051923;
   --text: #16161d;
-  --muted: #6b6b7b;
-  --primary: #6d4aff;
-  --primary-soft: #efeaff;
-  --dark: #16161d;
+  --muted: #0582ca;
+  --primary: #00a6fb;
+  --primary-soft: #92d7ff;
+  --dark: #051923;
   --radius: 14px;
   --radius-sm: 9px;
   --shadow: 0 1px 2px rgba(22, 22, 29, 0.04), 0 4px 16px rgba(22, 22, 29, 0.04);
@@ -58,7 +58,7 @@
   transition: background .15s, border-color .15s;
 }
 .dashboard-app .btn-primary { background: var(--primary); color: #fff; }
-.dashboard-app .btn-primary:hover { background: #5a37f0; }
+.dashboard-app .btn-primary:hover { background: #0582ca; }
 .dashboard-app .btn-dark { background: var(--dark); color: #fff; }
 .dashboard-app .btn-ghost { color: #3d3d4a; }
 .dashboard-app .btn-ghost:hover { background: var(--surface); }
