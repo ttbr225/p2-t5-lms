@@ -1,0 +1,148 @@
+import { useEffect, useMemo, useState } from 'react';
+import { LuSearch } from 'react-icons/lu';
+import { getCourses } from '../../services/courseService';
+import '../../styles/dashboard-theme.css';
+import type { Course } from '../../types';
+import CourseCard from './CourseCard';
+import './Home.css';
+import Pagination from './Pagination';
+import PromoCard from './PromoCard';
+
+type SortKey = 'newest' | 'title';
+
+export default function Home(){
+    const[courses, setCourses] = useState<Course[]>([]);
+    const[loading, setLoading] = useState(true);
+    const[error, setError] = useState<string | null>(null);
+
+    const [query, setQuery] = useState('');
+    const [category, setCategory] = useState('All');
+    const [instructor, setInstructor] = useState('All');
+    const [sort, setSort] = useState<SortKey>('newest');
+    const [perPage, setPerPage] = useState(7); // 7 courses + 1 promo card = 2 full rows of 4
+    const [page, setPage] = useState(1);
+
+    type StatusFilter = 'all' | 'active' | 'inactive';
+
+    const [status, setStatus] = useState<StatusFilter>('active');
+
+    useEffect(() => {
+        getCourses()
+        .then(setCourses)
+        .catch((e: Error) => setError(e.message))
+        .finally(() => setLoading(false));
+    }, []);
+
+    const categories = useMemo(() => ['All', ...new Set(courses.map((c) => c.category))], [courses]);
+    const instructors = useMemo(() => ['All', ...new Set(courses.map((c) => c.instructor))], [courses]);
+
+    const filtered = useMemo(() => {
+        const q = query.trim().toLowerCase();
+        const list = courses.filter(
+            (c) =>
+                (status === 'all' || (status === 'active' ? c.isActive : !c.isActive)) &&
+                (category === 'All' || c.category === category) &&
+                (instructor === 'All' || c.instructor === instructor) &&
+                (!q || c.title.toLowerCase().includes(q) || c.instructor.toLowerCase().includes(q)),
+        );
+        switch (sort) {
+        case 'title': return [...list].sort((a, b) => a.title.localeCompare(b.title));
+        default: return [...list].sort((a, b) => b.id - a.id);
+        }
+ }, [courses, query, category, instructor, sort, status]);
+
+useEffect(() => setPage(1), [query, category, instructor, sort, perPage, status]);
+  
+const counts = {
+    all: courses.length,
+    active: courses.filter((c) => c.isActive).length,
+    inactive: courses.filter((c) => !c.isActive).length,
+};
+const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+const visible = filtered.slice((page - 1) * perPage, page * perPage);
+
+const handleExplore = () => null; //Explore courses logic here
+
+return(
+    <section>
+        <div className = "page-header">
+            <div>
+                <h1 className = "page-title">Dashboard</h1>
+            </div>
+            <div className = "header-actions">
+                <button className = "btn btn-primary" onClick = {handleExplore}>Explore Courses</button>
+            </div>
+        </div>
+
+        <div className="toolbar">
+            <label className="search">
+                <LuSearch />
+                <input
+                    type="search"
+                    placeholder="Search courses…"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                />
+            </label>
+
+            <div className="status-tabs" role="tablist">
+                {(['all', 'active', 'inactive'] as const).map((s) => (
+                    <button
+                    key={s}
+                    role="tab"
+                    aria-selected={status === s}
+                    className={`status-tab ${status === s ? 'is-active' : ''}`}
+                    onClick={() => setStatus(s)}
+                    >
+                    {s[0].toUpperCase() + s.slice(1)}
+                    <span className="tab-count">{counts[s]}</span>
+                    </button>
+                ))}
+            </div>
+
+            <div className="filters">
+                <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
+                    {categories.map((c) => <option key={c} value={c}>{c === 'All' ? 'All categories' : c}</option>)}
+                </select>
+                <select value={instructor} onChange={(e) => setInstructor(e.target.value)} aria-label="Instructor">
+                    {instructors.map((i) => <option key={i} value={i}>{i === 'All' ? 'All instructors' : i}</option>)}
+                </select>
+                <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sort">
+                    <option value="newest">Newest</option>
+                    <option value="title">Title A–Z</option>
+                </select>
+            </div>
+        </div>
+
+        
+    {loading && <p className="state">Loading courses…</p>}
+    {error && <p className="state state-error">{error}</p>}
+
+    {!loading && !error && (
+        <>
+          <div className="course-grid">
+            {visible.map((course) => (
+              <CourseCard
+                key={course.id}
+                course={course}
+              />
+            ))}
+            {visible.length === 0 && <p className="state">No courses match your filters.</p>}
+            <PromoCard onCreate={handleExplore} />
+          </div>
+
+          <div className="grid-footer">
+            <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+            <label className="per-page">
+              Show
+              <select value={perPage} onChange={(e) => setPerPage(Number(e.target.value))}>
+                {[7, 11, 15].map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+              per page
+            </label>
+          </div>
+        </>
+      )}
+    </section>
+);
+}

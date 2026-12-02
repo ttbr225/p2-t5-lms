@@ -1,4 +1,5 @@
-import { Routes, Route } from 'react-router'
+import { Route, Routes } from 'react-router'
+import DashboardPage from './pages/DashboardPage'
 
 function App() {
   return (
@@ -6,6 +7,7 @@ function App() {
       <Route path="/" element={<h1>Home</h1>} />
       <Route path="/login" element={<h1>Login</h1>} />
       <Route path="/register" element={<h1>Register</h1>} />
+      <Route path="/dashboard" element={<DashboardPage />} />
     </Routes>
   )
 }
