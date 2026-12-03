@@ -1,6 +1,5 @@
-import { Route, Routes } from 'react-router'
-import DashboardPage from './pages/DashboardPage'
-
+import { Routes, Route } from 'react-router';
+import DashboardPage from './pages/DashboardPage';
 function App() {
   return (
     <Routes>
