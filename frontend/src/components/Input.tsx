@@ -7,7 +7,7 @@ interface InputProps {
 
 function Input({ label, value, type, onChange }: InputProps) {
     function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
-    onChange(event.target.value);
+        onChange(event.target.value);
     }
 
     return (
