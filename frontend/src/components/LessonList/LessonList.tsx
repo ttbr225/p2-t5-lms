@@ -53,7 +53,7 @@ const lessonListStyles = String.raw`
 .lesson-list__column-headings,
 .lesson-list__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(110px, 160px) minmax(100px, 140px) 36px;
+  grid-template-columns: minmax(0, 1fr) minmax(110px, 160px) minmax(100px, 140px) minmax(104px, max-content);
   align-items: center;
   gap: 16px;
   padding: 12px 16px;
@@ -84,6 +84,13 @@ const lessonListStyles = String.raw`
   font-weight: 500;
 }
 
+.lesson-list__class {
+  display: block;
+  margin-top: 3px;
+  color: #59636e;
+  font-size: 0.8rem;
+}
+
 .lesson-list__due-date,
 .lesson-list__points {
   color: #424b55;
@@ -95,8 +102,38 @@ const lessonListStyles = String.raw`
 }
 
 .lesson-list__feedback {
+  flex-shrink: 0;
+}
+
+.lesson-list__actions {
   position: relative;
-  justify-self: center;
+  display: flex;
+  min-width: max-content;
+  align-items: center;
+  justify-self: end;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.lesson-list__view-button {
+  min-width: 56px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid #b9dff2;
+  border-radius: 6px;
+  background: #e8f5fc;
+  color: #056b9f;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lesson-list__view-button:hover,
+.lesson-list__view-button:focus-visible {
+  border-color: #056b9f;
+  background: #d7effa;
+  outline: none;
 }
 
 .lesson-list__feedback summary {
@@ -144,11 +181,6 @@ const lessonListStyles = String.raw`
   overflow-wrap: anywhere;
 }
 
-.lesson-list__feedback-spacer {
-  width: 32px;
-  height: 32px;
-}
-
 .lesson-list__empty {
   margin: 0;
   padding: 18px 16px;
@@ -181,14 +213,10 @@ const lessonListStyles = String.raw`
     text-align: right;
   }
 
-  .lesson-list__feedback {
+  .lesson-list__actions {
     grid-column: 2;
     grid-row: 2;
     justify-self: end;
-  }
-
-  .lesson-list__feedback-spacer {
-    display: none;
   }
 }
 `;
@@ -196,6 +224,8 @@ const lessonListStyles = String.raw`
 export interface LessonListItem {
   id: string | number;
   name: string;
+  Class: string;
+  lessonRoute: string;
   dueDate: string | Date | null;
   totalPoints: number | null;
   earnedPoints?: number | null;
@@ -250,12 +280,14 @@ function LessonRow({
 }) {
   const feedback = item.feedback?.trim();
   const showsEarnedPoints = group !== 'current';
+  const showsViewButton = group === 'current' || item.totalPoints === null;
 
   return (
     <article className="lesson-list__item">
       <div className="lesson-list__row">
         <div className="lesson-list__name">
           <span className="lesson-list__title">{item.name}</span>
+          <span className="lesson-list__class">Class: {item.Class}</span>
         </div>
         <time className="lesson-list__due-date" dateTime={getDateTimeAttribute(item.dueDate)}>
           {formatDueDate(item.dueDate)}
@@ -265,19 +297,29 @@ function LessonRow({
             ? `${item.earnedPoints ?? ''} / ${item.totalPoints ?? ''}`
             : item.totalPoints ?? ''}
         </span>
-        {feedback ? (
-          <details className="lesson-list__feedback">
-            <summary aria-label={`Show feedback for ${item.name}`}>
-              <LuChevronDown aria-hidden="true" />
-            </summary>
-            <div className="lesson-list__feedback-content">
-              <strong>Feedback</strong>
-              <p>{feedback}</p>
-            </div>
-          </details>
-        ) : (
-          <span className="lesson-list__feedback-spacer" aria-hidden="true" />
-        )}
+        <div className="lesson-list__actions">
+          {feedback ? (
+            <details className="lesson-list__feedback">
+              <summary aria-label={`Show feedback for ${item.name}`}>
+                <LuChevronDown aria-hidden="true" />
+              </summary>
+              <div className="lesson-list__feedback-content">
+                <strong>Feedback</strong>
+                <p>{feedback}</p>
+              </div>
+            </details>
+          ) : null}
+          {showsViewButton ? (
+            <button
+              type="button"
+              className="lesson-list__view-button"
+              data-lesson-route={item.lessonRoute}
+              aria-label={`View ${item.name}`}
+            >
+              View
+            </button>
+          ) : null}
+        </div>
       </div>
     </article>
   );
