@@ -5,6 +5,7 @@ import Button from "../components/Button";
 import Logo from "../assets/LMS.png";
 import { Link } from "react-router";
 import RadioButton from "../components/RadioButton";
+import type { RegisterForm } from "../interfaces/Auth";
 
 function Register() {
     const [email, setEmail] = useState('');
@@ -13,10 +14,54 @@ function Register() {
     const [password, setPassword] = useState('');
     const [verifyPassword, setVerifyPassword] = useState('');
     const [role, setRole] = useState('');
-
+    
     const question = "Which best describes you?";
     const choices = ["Student", "Teacher"];
 
+    function handleSubmit(e: React.SubmitEvent<HTMLFormElement>): void {
+        e.preventDefault();
+        const errors = validateForm();
+
+        if(Object.keys(errors).length > 0) {
+
+            return;
+        }
+    }
+
+    function canSubmit(): boolean | undefined {
+        if(!email.trim() || !firstName.trim() || !lastName.trim() || !password.trim() || !verifyPassword.trim() || !role) {
+            return false;
+        }
+        return true;
+    }
+
+    const validateForm = (): Partial<Record<keyof RegisterForm, string>> => {
+
+        const errors: Partial<Record<keyof RegisterForm, string>> = {};
+
+        if (!firstName.trim()) {
+            errors.firstName = "First name is required";
+        }
+
+        if (!lastName.trim()) {
+            errors.lastName = "Last name is required";
+        }
+        if (!email.trim()) {
+            errors.email = "Email is required";
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            errors.email = "Invalid email address";
+        }
+        if (password.length < 8) {
+            errors.password = "Password must be at least 8 characters";
+        }
+
+        if (password !== verifyPassword) {
+            errors.verifyPassword = "Passwords do not match";
+        }
+
+        console.log(errors);
+        return errors;
+    }
 
     return (
         <div className="min-h-screen w-full flex justify-center items-center py-8">
@@ -31,7 +76,7 @@ function Register() {
                     Learn more about LMS <a className="underline" href="https://github.com/ttbr225/p2-t5-lms">Here</a>
                 </p>
             </div>
-            <form className="flex flex-col justify-center gap-3 w-full md:w-1/2 lg:w-1/4 h-167.5 px-10 py-10 rounded-2xl md:rounded-l-none bg-white shadow-[0_10px_30px_rgba(5,25,35,0.15)]">
+            <form onSubmit={handleSubmit} className="flex flex-col justify-center gap-3 w-full md:w-1/2 lg:w-1/4 h-167.5 px-10 py-10 rounded-2xl md:rounded-l-none bg-white shadow-[0_10px_30px_rgba(5,25,35,0.15)]">
                 <div className="flex flex-col gap-y-2">
                     <h1 className="text-4xl font-semibold text-[#051923] text-center">Register</h1>
                     <p className="text-[#003554] text-center">Enter your credentials below.</p>
@@ -46,7 +91,7 @@ function Register() {
                     <p className="text-sm text-center text-[#003554]">
                         Already have an account? <Link className="text-blue-600 underline" to="/Login">Login</Link>
                     </p>
-                    <Button label="Register" type="submit" />
+                    <Button label="Register" type="submit" disabled={!canSubmit()} />
                 </div>
             </form>
         </div>

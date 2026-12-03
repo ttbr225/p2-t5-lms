@@ -8,6 +8,14 @@ function Login() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
 
+    function canSubmit(): boolean | undefined {
+        if(!email.trim() || !password.trim()) {
+            return false;
+        }
+
+        return true;
+    }
+
     return (
         <div className="h-screen w-full flex justify-center items-center">
             <div className="hidden md:flex flex-col justify-center w-full md:w-1/2 lg:w-1/4 bg-linear-to-br from-[#00A6FB] to-[#003554] h-2/3 px-15 py-10 md:rounded-tr-none md:rounded-br-none rounded-2xl text-white text-center shadow-[0_10px_30px_rgba(5,25,35,0.15)]">                <h1 className="text-4xl font-semibold hidden lg:block">Welcome!</h1>
@@ -23,7 +31,7 @@ function Login() {
                     <Input label="Email" value={email} onChange={setEmail} type="email" />
                     <Input label="Password" value={password} onChange={setPassword} type="password" />
                     <p className="text-sm text-center mb-5 text-[#003554]">Don't have an account? create one <Link className="text-blue-600 underline" to="/Register">Here</Link></p>
-                    <Button label="Login" type="submit" />
+                    <Button label="Login" type="submit" disabled={!canSubmit()} />
                 </div>
             </form>
         </div>
