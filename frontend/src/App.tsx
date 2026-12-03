@@ -1,13 +1,11 @@
 import { Routes, Route } from 'react-router';
 import DashboardPage from './pages/DashboardPage';
-import Login from './pages/Login';
-import Register from './pages/Register';
 function App() {
   return (
     <Routes>
       <Route path="/" element={<h1>Home</h1>} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
+      <Route path="/login" element={<h1>Login</h1>} />
+      <Route path="/register" element={<h1>Register</h1>} />
       <Route path="/dashboard" element={<DashboardPage />} />
     </Routes>
   )
