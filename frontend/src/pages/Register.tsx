@@ -17,10 +17,14 @@ function Register() {
     
     const question = "Which best describes you?";
     const choices = ["Student", "Teacher"];
+    const [errors, setErrors] = useState<Partial<RegisterForm>>({});
 
     function handleSubmit(e: React.SubmitEvent<HTMLFormElement>): void {
         e.preventDefault();
-        const errors = validateForm();
+        
+        const validateErrors = validateForm();
+
+        setErrors(validateErrors);
 
         if(Object.keys(errors).length > 0) {
 
@@ -36,8 +40,7 @@ function Register() {
     }
 
     const validateForm = (): Partial<Record<keyof RegisterForm, string>> => {
-
-        const errors: Partial<Record<keyof RegisterForm, string>> = {};
+        const errors: Partial<RegisterForm> = {};
 
         if (!firstName.trim()) {
             errors.firstName = "First name is required";
@@ -82,11 +85,11 @@ function Register() {
                     <p className="text-[#003554] text-center">Enter your credentials below.</p>
                 </div>
                 <div className="flex flex-col gap-y-4">
-                    <Input label="Email" value={email} type="email" onChange={setEmail} />
-                    <Input label="First Name" value={firstName} type="text" onChange={setFirstName} />
-                    <Input label="Last Name" value={lastName} type="text" onChange={setLastName} />
-                    <Input label="Password" value={password} type="password" onChange={setPassword} />
-                    <Input label="Verify Password" value={verifyPassword} type="password" onChange={setVerifyPassword} />
+                    <Input label="Email" value={email} type="email" onChange={setEmail} error={errors.email} />
+                    <Input label="First Name" value={firstName} type="text" onChange={setFirstName} error={errors.firstName} />
+                    <Input label="Last Name" value={lastName} type="text" onChange={setLastName} error={errors.lastName} />
+                    <Input label="Password" value={password} type="password" onChange={setPassword} error={errors.password} />
+                    <Input label="Verify Password" value={verifyPassword} type="password" onChange={setVerifyPassword} error={errors.verifyPassword} />
                     <RadioButton choices={choices} question={question} value={role} onChange={setRole} />
                     <p className="text-sm text-center text-[#003554]">
                         Already have an account? <Link className="text-blue-600 underline" to="/Login">Login</Link>

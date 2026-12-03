@@ -30,7 +30,7 @@ function Login() {
                 <div className="flex flex-col gap-y-4">
                     <Input label="Email" value={email} onChange={setEmail} type="email" />
                     <Input label="Password" value={password} onChange={setPassword} type="password" />
-                    <p className="text-sm text-center mb-5 text-[#003554]">Don't have an account? create one <Link className="text-blue-600 underline" to="/Register">Here</Link></p>
+                    <p className="text-sm text-center mb-5 text-[#003554]">Don't have an account? <Link className="text-blue-600 underline" to="/Register">Register</Link></p>
                     <Button label="Login" type="submit" disabled={!canSubmit()} />
                 </div>
             </form>
