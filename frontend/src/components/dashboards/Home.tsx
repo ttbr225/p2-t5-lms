@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { LuSearch } from 'react-icons/lu';
 import { getCourses } from '../../services/courseService';
 import '../../styles/dashboard-theme.css';
@@ -11,6 +12,7 @@ import PromoCard from './PromoCard';
 type SortKey = 'newest' | 'title';
 
 export default function Home(){
+    const navigate = useNavigate();
     const[courses, setCourses] = useState<Course[]>([]);
     const[loading, setLoading] = useState(true);
     const[error, setError] = useState<string | null>(null);
@@ -51,8 +53,7 @@ export default function Home(){
         }
  }, [courses, query, category, instructor, sort, status]);
 
-useEffect(() => setPage(1), [query, category, instructor, sort, perPage, status]);
-  
+
 const counts = {
     all: courses.length,
     active: courses.filter((c) => c.isActive).length,
@@ -61,7 +62,7 @@ const counts = {
 const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
 const visible = filtered.slice((page - 1) * perPage, page * perPage);
 
-const handleExplore = () => null; //Explore courses logic here
+const handleExplore = () => navigate('/dashboard/enrollment');
 
 return(
     <section>
@@ -70,7 +71,7 @@ return(
                 <h1 className = "page-title">Dashboard</h1>
             </div>
             <div className = "header-actions">
-                <button className = "btn btn-primary" onClick = {handleExplore}>Explore Courses</button>
+                <Link className="btn btn-dark" to="/dashboard/enrollment">Course enrollment</Link>
             </div>
         </div>
 
@@ -81,7 +82,7 @@ return(
                     type="search"
                     placeholder="Search courses…"
                     value={query}
-                    onChange={(e) => setQuery(e.target.value)}
+                    onChange={(e) => { setQuery(e.target.value); setPage(1); }}
                 />
             </label>
 
@@ -92,7 +93,7 @@ return(
                     role="tab"
                     aria-selected={status === s}
                     className={`status-tab ${status === s ? 'is-active' : ''}`}
-                    onClick={() => setStatus(s)}
+                    onClick={() => { setStatus(s); setPage(1); }}
                     >
                     {s[0].toUpperCase() + s.slice(1)}
                     <span className="tab-count">{counts[s]}</span>
@@ -101,13 +102,13 @@ return(
             </div>
 
             <div className="filters">
-                <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
+                <select value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }} aria-label="Category">
                     {categories.map((c) => <option key={c} value={c}>{c === 'All' ? 'All categories' : c}</option>)}
                 </select>
-                <select value={instructor} onChange={(e) => setInstructor(e.target.value)} aria-label="Instructor">
+                <select value={instructor} onChange={(e) => { setInstructor(e.target.value); setPage(1); }} aria-label="Instructor">
                     {instructors.map((i) => <option key={i} value={i}>{i === 'All' ? 'All instructors' : i}</option>)}
                 </select>
-                <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sort">
+                <select value={sort} onChange={(e) => { setSort(e.target.value as SortKey); setPage(1); }} aria-label="Sort">
                     <option value="newest">Newest</option>
                     <option value="title">Title A–Z</option>
                 </select>
@@ -135,7 +136,7 @@ return(
             <Pagination page={page} totalPages={totalPages} onChange={setPage} />
             <label className="per-page">
               Show
-              <select value={perPage} onChange={(e) => setPerPage(Number(e.target.value))}>
+              <select value={perPage} onChange={(e) => { setPerPage(Number(e.target.value)); setPage(1); }}>
                 {[7, 11, 15].map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
               per page
