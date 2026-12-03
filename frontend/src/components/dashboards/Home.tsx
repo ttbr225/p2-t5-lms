@@ -10,7 +10,8 @@ import PromoCard from './PromoCard';
 
 type SortKey = 'newest' | 'title';
 
-export default function Home(){
+export default function Home({role} : {role : String}){
+    const user = role;
     const[courses, setCourses] = useState<Course[]>([]);
     const[loading, setLoading] = useState(true);
     const[error, setError] = useState<string | null>(null);
@@ -62,6 +63,7 @@ const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
 const visible = filtered.slice((page - 1) * perPage, page * perPage);
 
 const handleExplore = () => null; //Explore courses logic here
+const handleCreate = () => null; //Create courses logic here
 
 return(
     <section>
@@ -70,7 +72,12 @@ return(
                 <h1 className = "page-title">Dashboard</h1>
             </div>
             <div className = "header-actions">
-                <button className = "btn btn-primary" onClick = {handleExplore}>Explore Courses</button>
+                {user === 'student' && (
+                   <button className="btn btn-primary" onClick={handleExplore}>Explore Courses</button>
+                )}
+                {user === 'instructor' || user === 'admin' && (
+                    <button className="btn btn-primary" onClick={handleCreate}>Create Courses</button>
+                )}
             </div>
         </div>
 
@@ -104,9 +111,11 @@ return(
                 <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
                     {categories.map((c) => <option key={c} value={c}>{c === 'All' ? 'All categories' : c}</option>)}
                 </select>
-                <select value={instructor} onChange={(e) => setInstructor(e.target.value)} aria-label="Instructor">
-                    {instructors.map((i) => <option key={i} value={i}>{i === 'All' ? 'All instructors' : i}</option>)}
-                </select>
+                {role !== 'instructor' && (
+                    <select value={instructor} onChange={(e) => setInstructor(e.target.value)} aria-label="Instructor">
+                        {instructors.map((i) => <option key={i} value={i}>{i === 'All' ? 'All instructors' : i}</option>)}
+                    </select>
+                )}
                 <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sort">
                     <option value="newest">Newest</option>
                     <option value="title">Title A–Z</option>
@@ -128,7 +137,9 @@ return(
               />
             ))}
             {visible.length === 0 && <p className="state">No courses match your filters.</p>}
-            <PromoCard onCreate={handleExplore} />
+            {role === 'student' && (
+                <PromoCard onCreate={handleExplore} />
+            )};
           </div>
 
           <div className="grid-footer">
