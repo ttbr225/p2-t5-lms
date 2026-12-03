@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS `classes` (
     `class_id` INT NOT NULL AUTO_INCREMENT,
     `class` VARCHAR(255) NOT NULL,
     `teacher_id` INT NOT NULL,
+    `start_date` DATE NOT NULL,
+    `end_date` DATE NOT NULL,
     `created_at` DATE NOT NULL DEFAULT (CURRENT_DATE),
     `created_by` INT NOT NULL,
     `updated_at` DATE NULL,

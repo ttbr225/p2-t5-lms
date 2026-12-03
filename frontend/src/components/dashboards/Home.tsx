@@ -75,7 +75,7 @@ return(
                 {user === 'student' && (
                    <button className="btn btn-primary" onClick={handleExplore}>Explore Courses</button>
                 )}
-                {user === 'instructor' || user === 'admin' && (
+                {user === 'teacher' || user === 'admin' && (
                     <button className="btn btn-primary" onClick={handleCreate}>Create Courses</button>
                 )}
             </div>
@@ -111,7 +111,7 @@ return(
                 <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
                     {categories.map((c) => <option key={c} value={c}>{c === 'All' ? 'All categories' : c}</option>)}
                 </select>
-                {role !== 'instructor' && (
+                {role !== 'teacher' && (
                     <select value={instructor} onChange={(e) => setInstructor(e.target.value)} aria-label="Instructor">
                         {instructors.map((i) => <option key={i} value={i}>{i === 'All' ? 'All instructors' : i}</option>)}
                     </select>

@@ -8,7 +8,7 @@ function App() {
       <Route path="/login" element={<h1>Login</h1>} />
       <Route path="/register" element={<h1>Register</h1>} />
       <Route path="/student/dashboard" element={<DashboardPage role = "student"/>} />
-      <Route path="/instructor/dashboard" element={<DashboardPage role = "instructor"/>} />
+      <Route path="/teacher/dashboard" element={<DashboardPage role = "teacher"/>} />
       <Route path="/admin/dashboard" element={<DashboardPage role = "admin"/>} />      
     </Routes>
   )
