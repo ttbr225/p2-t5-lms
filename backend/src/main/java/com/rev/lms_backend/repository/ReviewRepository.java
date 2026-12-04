@@ -20,6 +20,6 @@ public interface ReviewRepository extends JpaRepository<Review, ReviewId> {
             WHERE c2.classId = :classId
         )
     """)
-    List<Review> findReviewsByClassCategoryOfClass(@Param("classId") Integer classId);
+    List<Review> findByClassId(@Param("classId") Integer classId);
 
 }

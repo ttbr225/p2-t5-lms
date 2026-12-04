@@ -3,6 +3,9 @@ package com.rev.lms_backend.controller;
 import org.springframework.web.bind.annotation.*;
 
 import com.rev.lms_backend.service.ReviewService;
+import com.rev.lms_backend.dto.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/reviews")
@@ -15,8 +18,8 @@ public class ReviewController {
     }
 
     @GetMapping("/{classid}")
-    public String getReviewByClassId(@PathVariable Integer classId) {
-        return reviewService.getReviewsByClassId(classId).toString();
+    public List<ReviewDTO> getReviewsByClassId(@PathVariable Integer classId) {
+        return reviewService.getReviewsForClass(classId);
     }
 
     @PostMapping
