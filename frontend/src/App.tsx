@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router'
 import DashboardPage from './pages/DashboardPage'
 import CourseManager from './components/dashboards/Home'
 import { AssessmentPage, AssessmentsPage,CourseDetailsPage, EnrollmentPage } from './features/module4/Module4Pages'
+import { CurriculumListPage, CurriculumDetailPage, CreateCurriculumPage } from './features/curriculum/CurriculumPages'
 import LessonListPage from './pages/LessonListPage'
 import NotifcationsPage from './pages/NotificationsPage'
 
@@ -19,6 +20,9 @@ function App() {
         <Route path="assessments" element={<AssessmentsPage />} />
         <Route path="assessments/:assessmentId" element={<AssessmentPage />} />
         <Route path="lessons" element={<LessonListPage />} />
+        <Route path="curriculum" element={<CurriculumListPage />} />
+        <Route path="curriculum/new" element={<CreateCurriculumPage />} />
+        <Route path="curriculum/:curriculumId" element={<CurriculumDetailPage />} />
       </Route>
       <Route path="/student/dashboard" element={<DashboardPage />}>
       <Route index element={<CourseManager role="student" />} />
