@@ -52,3 +52,9 @@ The existing shared login endpoints are placeholders on the integration branch's
 | `POST /api/v1/assessments/{assessmentId}/attempts` | JSON `{ "answers": { "question-id": "option-id" } }`; returns earned and total points |
 
 The backend uses the account from authentication for enrollment and grades. It stores one score per student and assessment, consistent with the existing `grades` primary key. Course enrollment closes after the course end date. Assessment module IDs are stored as strings until the Lessons team supplies a shared module key. Correct-answer metadata stays on the server in backend mode.
+
+## Five-question course assessments
+
+Mock mode includes one five-question assessment for each of the 14 catalog courses, including inactive courses. The regular enrollment check still applies. Existing REST quiz links and recorded scores continue to work.
+
+For backend mode, run `SQL/module4_course_assessments.sql` after the Module 4 schema migration and after loading your course rows. If using `SQL/module4_sample_course.sql`, run that sample first. The assessment seed matches the catalog titles to existing MySQL class IDs. It adds one quiz to matching classes without assessments and extends the original three-question REST sample when present. Existing grades and other assessments are preserved. Re-running the seed after a successful run does not add another quiz to the same class. Classes with titles outside the demo catalog need their own quiz content.
