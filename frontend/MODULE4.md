@@ -22,9 +22,7 @@ If the existing Lesson List is used for assessments, pass `assessmentPath(assess
 
 ## Spring Boot integration
 
-The branch currently provides auth endpoints. The demo stores learner state in this browser and supports one recorded result per assessment. `VITE_USE_MOCK=false` reports that these APIs are unavailable. Keep browser storage and the demo answer key confined to demo mode.
-
-Replace the implementations in `src/features/module4/module4Service.ts` once the backend provides course enrollments, assessment questions, existing results, and attempt submission. Keep the learner-facing question type free of correct-answer metadata. The backend should derive the learner ID from the authenticated session, enforce enrollment and role permissions, grade the selected option IDs, and return earned and total points. The HLD/LLD specifies `POST /api/v1/assessments/{id}/attempts` for submission.
+Mock mode stores learner state in the browser. Backend mode uses Spring Boot for all learner data and scoring.
 
 | React data | SQL mapping |
 | --- | --- |
@@ -32,6 +30,25 @@ Replace the implementations in `src/features/module4/module4Service.ts` once the
 | Enrollment | `student_classes` using the class and authenticated student IDs |
 | Assessment ID and title | `assessments.assessment_id` and `assessments.name` |
 | Earned and total points | `grades.point_grade` and `grades.point_total` |
-| Question IDs, choices, answer keys, module assignment | Requires the team's question store and module data contract. The supplied SQL documents a proposed MongoDB question collection. |
+| Question IDs, choices, answer keys, module assignment | MySQL assessment question and option tables and `assessments.module_id`. |
 
 The current SQL primary key on `grades` stores one result per student and assessment. A backend that supports multiple attempts will need separate attempt records. Trainer authoring and the question-bank UI are outside this learner workflow.
+
+## Running with Spring Boot and MySQL
+
+1. Start with the current `SQL/LMS_DB.sql` in a local MySQL database, then apply `SQL/module4_backend.sql` once. Existing databases need the Module 4 migration after the base tables are in place.
+2. Use a local `users` row with role `STUDENT`, a unique email, and a raw BCrypt hash in the `password` column. Use an existing teacher and course, or set the teacher ID in `SQL/module4_sample_course.sql` and run that script once to create a sample course and quiz. Use bind parameters or your existing user creation process when inserting account data.
+3. Set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` for Spring Boot. From `backend`, start Spring Boot using `.\mvnw.cmd spring-boot:run` in PowerShell with the project's configured JDK.
+4. Create `frontend/.env.local` containing `VITE_USE_MOCK=false`. Run `npm ci` and `npm run dev` from `frontend`; Vite forwards `/api` to Spring Boot on port 8080. Open `/dashboard/enrollment` and sign in with the local student email and password.
+5. Open Course Details, enroll, then submit the sample assessment. Reload and sign in again to confirm the result persists in MySQL.
+
+The existing shared login endpoints are placeholders on the integration branch's base. The temporary Module 4 form sends HTTP Basic credentials and keeps them in memory until page reload. Use loopback for local tests and HTTPS for any deployed use. When the team supplies shared authentication, replace this credential bridge and connect the Module 4 API to the shared authenticated principal.
+
+| Method and path | Data |
+| --- | --- |
+| `GET /api/courses` | Course catalog and descriptions |
+| `GET /api/v1/module4/progress` | Signed-in student's enrollment IDs and scores, plus assessment questions and options |
+| `POST /api/v1/module4/enrollments/{courseId}` | JSON `{}`; returns 204 |
+| `POST /api/v1/assessments/{assessmentId}/attempts` | JSON `{ "answers": { "question-id": "option-id" } }`; returns earned and total points |
+
+The backend uses the account from authentication for enrollment and grades. It stores one score per student and assessment, consistent with the existing `grades` primary key. Course enrollment closes after the course end date. Assessment module IDs are stored as strings until the Lessons team supplies a shared module key. Correct-answer metadata stays on the server in backend mode.
