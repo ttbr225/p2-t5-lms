@@ -29,7 +29,10 @@ export default function LessonImplementationSection({
         <LessonContentRenderer content={implementation.description} />
       </div>
 
-      <LessonCodeBlock code={implementation.code} />
+      <LessonCodeBlock
+        code={implementation.code}
+        language={implementation.language}
+      />
     </CollapsibleLessonSection>
   );
 }

@@ -88,7 +88,10 @@ export default function LessonView({ lesson }: LessonViewProps) {
                 title="Practice solution"
                 icon={<LuCheck />}
               >
-                <LessonCodeBlock code={lesson.practiceSolution} />
+                <LessonCodeBlock
+                  code={lesson.practiceSolution}
+                  language={lesson.practiceSolutionLanguage}
+                />
               </CollapsibleLessonSection>
             )}
           <LessonPracticeQuestionsSection
