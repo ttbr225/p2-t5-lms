@@ -5,6 +5,7 @@ import { AssessmentPage, AssessmentsPage,CourseDetailsPage, EnrollmentPage } fro
 import LessonListPage from './pages/LessonListPage'
 import NotifcationsPage from './pages/NotificationsPage'
 
+import LessonPreviewPage from './pages/Lessons/Temp_LessonPreviewPage.tsx';
 function App() {
   return (
     <Routes>
@@ -13,7 +14,6 @@ function App() {
       <Route path="/register" element={<h1>Register</h1>} />
       <Route path="/dashboard" element={<DashboardPage />}>
       <Route index element={<CourseManager role="student" />} />
-        <Route index element={<CourseManager role="student" />} />
         <Route path="enrollment" element={<EnrollmentPage />} />
         <Route path="enrollment/:courseId" element={<CourseDetailsPage />} />
         <Route path="assessments" element={<AssessmentsPage />} />
@@ -31,7 +31,8 @@ function App() {
       </Route>
       <Route path="/student/notifications" element={<NotifcationsPage role = "student"/>} />     
       <Route path="/teacher/notifications" element={<NotifcationsPage role = "teacher"/>} />    
-      <Route path="/admin/notifications" element={<NotifcationsPage role = "admin"/>} />    
+      <Route path="/admin/notifications" element={<NotifcationsPage role="admin" />} />    
+      <Route path="/lesson-preview" element={<LessonPreviewPage />} />
     </Routes>
   )
 }
