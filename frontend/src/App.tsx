@@ -12,16 +12,23 @@ function App() {
       <Route path="/login" element={<h1>Login</h1>} />
       <Route path="/register" element={<h1>Register</h1>} />
       <Route path="/dashboard" element={<DashboardPage />}>
-        <Route index element={<CourseManager />} />
+      <Route index element={<CourseManager role="student" />} />
+        <Route index element={<CourseManager role="student" />} />
         <Route path="enrollment" element={<EnrollmentPage />} />
         <Route path="enrollment/:courseId" element={<CourseDetailsPage />} />
         <Route path="assessments" element={<AssessmentsPage />} />
         <Route path="assessments/:assessmentId" element={<AssessmentPage />} />
         <Route path="lessons" element={<LessonListPage />} />
       </Route>
-      <Route path="/student/dashboard" element={<DashboardPage role = "student"/>} />
-      <Route path="/teacher/dashboard" element={<DashboardPage role = "teacher"/>} />
-      <Route path="/admin/dashboard" element={<DashboardPage role = "admin"/>} /> 
+      <Route path="/student/dashboard" element={<DashboardPage />}>
+      <Route index element={<CourseManager role="student" />} />
+      </Route>
+      <Route path="/teacher/dashboard" element={<DashboardPage />}>
+      <Route index element={<CourseManager role="teacher" />} />
+      </Route>
+      <Route path="/admin/dashboard" element={<DashboardPage />}>
+      <Route index element={<CourseManager role="admin" />} />
+      </Route>
       <Route path="/student/notifications" element={<NotifcationsPage role = "student"/>} />     
       <Route path="/teacher/notifications" element={<NotifcationsPage role = "teacher"/>} />    
       <Route path="/admin/notifications" element={<NotifcationsPage role = "admin"/>} />    

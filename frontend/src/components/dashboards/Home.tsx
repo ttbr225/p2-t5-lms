@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { LuSearch } from 'react-icons/lu';
-import { useNavigate } from 'react-router';
 import { getCurrentUser } from '../../currentUser';
 import { getCourses } from '../../services/courseService';
 import '../../styles/dashboard-theme.css';
@@ -14,10 +13,9 @@ import PromoCard from './PromoCard';
 
 type SortKey = 'newest' | 'title';
 
-export default function Home(){
-    const navigate = useNavigate();
+
+    
 export default function Home({role} : {role : Role}){
-    const navigate = useNavigate();
     const currentUser = getCurrentUser(role);
     const[courses, setCourses] = useState<Course[]>([]);
     const[loading, setLoading] = useState(true);
@@ -75,8 +73,8 @@ const counts = {
 const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
 const visible = filtered.slice((page - 1) * perPage, page * perPage);
 
+const navigate = useNavigate();
 const handleExplore = () => navigate('/dashboard/enrollment');
-const handleExplore = () => null; //Explore courses logic here
 const handleCreate = () => null; //Create courses logic here
 
 return(
@@ -136,7 +134,6 @@ return(
                         {instructors.map((i) => <option key={i} value={i}>{i === 'All' ? 'All instructors' : i}</option>)}
                     </select>
                 )}
-                <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sort">
                     <option value="newest">Newest</option>
                     <option value="title">Title A–Z</option>
                 </select>
