@@ -6,12 +6,14 @@ import LessonListPage from './pages/LessonListPage'
 import NotifcationsPage from './pages/NotificationsPage'
 
 import LessonPreviewPage from './pages/Lessons/Temp_LessonPreviewPage.tsx';
+import Login from './pages/Login.tsx'
+import Register from './pages/Register.tsx'
 function App() {
   return (
     <Routes>
       <Route path="/" element={<h1>Home</h1>} />
-      <Route path="/login" element={<h1>Login</h1>} />
-      <Route path="/register" element={<h1>Register</h1>} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
       <Route path="/dashboard" element={<DashboardPage />}>
       <Route index element={<CourseManager role="student" />} />
         <Route path="enrollment" element={<EnrollmentPage />} />

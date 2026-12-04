@@ -5,7 +5,7 @@ import Button from "../components/Button";
 import Logo from "../assets/LMS.png";
 import { Link } from "react-router";
 import RadioButton from "../components/RadioButton";
-import type { RegisterForm } from "../interfaces/Auth";
+import type { RegisterForm, RegisterErrors } from "../interfaces/Auth";
 
 function Register() {
     const [email, setEmail] = useState('');
@@ -17,14 +17,23 @@ function Register() {
     
     const question = "Which best describes you?";
     const choices = ["Student", "Teacher"];
-    const [errors, setErrors] = useState<Partial<RegisterForm>>({});
+    const [errors, setErrors] = useState<Partial<RegisterErrors>>({});
 
     function handleSubmit(e: React.SubmitEvent<HTMLFormElement>): void {
         e.preventDefault();
         
         const validateErrors = validateForm();
-
         setErrors(validateErrors);
+
+        const user = {
+            email: email,
+            firstName: firstName,
+            lastName: lastName,
+            role: role.toLocaleLowerCase(),
+            password: password,
+        } as RegisterForm;
+
+        console.log(user);
     }
 
     function canSubmit(): boolean | undefined {
@@ -34,8 +43,8 @@ function Register() {
         return true;
     }
 
-    const validateForm = (): Partial<Record<keyof RegisterForm, string>> => {
-        const errors: Partial<RegisterForm> = {};
+    const validateForm = (): Partial<Record<keyof RegisterErrors, string>> => {
+        const errors: Partial<Record<keyof RegisterErrors, string>> = {};
 
         if (!firstName.trim()) {
             errors.firstName = "First name is required";
@@ -55,6 +64,10 @@ function Register() {
 
         if (password !== verifyPassword) {
             errors.verifyPassword = "Passwords do not match";
+        }
+
+        if (!role) {
+            errors.role = "You must choose a role";
         }
 
         return errors;
@@ -78,12 +91,12 @@ function Register() {
                     <p className="text-[#003554] text-center">Enter your credentials below.</p>
                 </div>
                 <div className="flex flex-col gap-y-4">
-                    <Input label="Email" value={email} type="email" onChange={setEmail} error={errors.email} />
+                    <Input label="Email" value={email} type="text" onChange={setEmail} error={errors.email} />
                     <Input label="First Name" value={firstName} type="text" onChange={setFirstName} error={errors.firstName} />
                     <Input label="Last Name" value={lastName} type="text" onChange={setLastName} error={errors.lastName} />
                     <Input label="Password" value={password} type="password" onChange={setPassword} error={errors.password} />
                     <Input label="Verify Password" value={verifyPassword} type="password" onChange={setVerifyPassword} error={errors.verifyPassword} />
-                    <RadioButton choices={choices} question={question} value={role} onChange={setRole} />
+                    <RadioButton choices={choices} question={question} error={errors.role} value={role} onChange={setRole} />
                     <p className="text-sm text-center text-[#003554]">
                         Already have an account? <Link className="text-blue-600 underline" to="/Login">Login</Link>
                     </p>
