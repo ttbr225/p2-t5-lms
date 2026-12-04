@@ -1,16 +1,18 @@
-import { useState } from 'react';
-import Home from '../components/dashboards/Home';
+import { NavLink, Outlet } from 'react-router';
+import { assessmentsPath } from '../features/module4/assessment';
 import '../styles/dashboard-theme.css';
-import type { NavKey, Role } from '../types';
 
-export default function DashboardPage({role} : {role : Role}) {
-  const [active] = useState<NavKey>('courses');
-
+export default function DashboardPage() {
   return (
     <div className="dashboard-app">
       <div className="main">
         <main className="content">
-          {active === 'courses' ? <Home role = {role}/> : <p>Coming soon</p>}
+          <nav className="m4-nav" aria-label="Dashboard">
+            <NavLink to="." end>Courses</NavLink>
+            <NavLink to="/dashboard/lessons">Lessons</NavLink>
+            <NavLink to={assessmentsPath}>Assessments</NavLink>
+          </nav>
+          <Outlet />
         </main>
       </div>
     </div>
