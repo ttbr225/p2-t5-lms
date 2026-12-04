@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LuSearch } from 'react-icons/lu';
+import { useNavigate } from 'react-router';
+import { getCurrentUser } from '../../currentUser';
 import { getCourses } from '../../services/courseService';
 import '../../styles/dashboard-theme.css';
-import type { Course } from '../../types';
+import type { Course, Role } from '../../types';
+import NotificationBell from '../notifications/NotificationBell';
 import CourseCard from './CourseCard';
 import './Home.css';
 import Pagination from './Pagination';
@@ -10,7 +13,9 @@ import PromoCard from './PromoCard';
 
 type SortKey = 'newest' | 'title';
 
-export default function Home(){
+export default function Home({role} : {role : Role}){
+    const navigate = useNavigate();
+    const currentUser = getCurrentUser(role);
     const[courses, setCourses] = useState<Course[]>([]);
     const[loading, setLoading] = useState(true);
     const[error, setError] = useState<string | null>(null);
@@ -51,7 +56,12 @@ export default function Home(){
         }
  }, [courses, query, category, instructor, sort, status]);
 
-useEffect(() => setPage(1), [query, category, instructor, sort, perPage, status]);
+const filterKey = [query, category, instructor, sort, perPage, status].join('|');
+const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
+    setPage(1);
+}
   
 const counts = {
     all: courses.length,
@@ -62,6 +72,7 @@ const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
 const visible = filtered.slice((page - 1) * perPage, page * perPage);
 
 const handleExplore = () => null; //Explore courses logic here
+const handleCreate = () => null; //Create courses logic here
 
 return(
     <section>
@@ -70,7 +81,13 @@ return(
                 <h1 className = "page-title">Dashboard</h1>
             </div>
             <div className = "header-actions">
-                <button className = "btn btn-primary" onClick = {handleExplore}>Explore Courses</button>
+                {role === 'student' && (
+                   <button className="btn btn-primary" onClick={handleExplore}>Explore Courses</button>
+                )}
+                {role === 'teacher' || role === 'admin' && (
+                    <button className="btn btn-primary" onClick={handleCreate}>Create Courses</button>
+                )}
+                <NotificationBell user={currentUser} onViewAll={() => navigate(`/${role}/notifications`)} />
             </div>
         </div>
 
@@ -104,9 +121,11 @@ return(
                 <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
                     {categories.map((c) => <option key={c} value={c}>{c === 'All' ? 'All categories' : c}</option>)}
                 </select>
-                <select value={instructor} onChange={(e) => setInstructor(e.target.value)} aria-label="Instructor">
-                    {instructors.map((i) => <option key={i} value={i}>{i === 'All' ? 'All instructors' : i}</option>)}
-                </select>
+                {role !== 'teacher' && (
+                    <select value={instructor} onChange={(e) => setInstructor(e.target.value)} aria-label="Instructor">
+                        {instructors.map((i) => <option key={i} value={i}>{i === 'All' ? 'All instructors' : i}</option>)}
+                    </select>
+                )}
                 <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sort">
                     <option value="newest">Newest</option>
                     <option value="title">Title A–Z</option>
@@ -128,7 +147,9 @@ return(
               />
             ))}
             {visible.length === 0 && <p className="state">No courses match your filters.</p>}
-            <PromoCard onCreate={handleExplore} />
+            {role === 'student' && (
+                <PromoCard onCreate={handleExplore} />
+            )};
           </div>
 
           <div className="grid-footer">

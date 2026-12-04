@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import CourseManager from '../components/dashboards/Home';
+import Home from '../components/dashboards/Home';
 import '../styles/dashboard-theme.css';
-import type { NavKey } from '../types';
+import type { NavKey, Role } from '../types';
 
-export default function DashboardPage() {
+export default function DashboardPage({role} : {role : Role}) {
   const [active] = useState<NavKey>('courses');
 
   return (
     <div className="dashboard-app">
       <div className="main">
         <main className="content">
-          {active === 'courses' ? <CourseManager /> : <p>Coming soon</p>}
+          {active === 'courses' ? <Home role = {role}/> : <p>Coming soon</p>}
         </main>
       </div>
     </div>
