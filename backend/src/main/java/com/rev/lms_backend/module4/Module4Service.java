@@ -28,10 +28,12 @@ class Module4Service {
 
     private final JdbcTemplate jdbc;
     private final UsersRepository users;
+    private final Module4Questions content;
 
-    Module4Service(JdbcTemplate jdbc, UsersRepository users) {
+    Module4Service(JdbcTemplate jdbc, UsersRepository users, Module4Questions content) {
         this.jdbc = jdbc;
         this.users = users;
+        this.content = content;
     }
 
     List<Course> courses() {
@@ -58,25 +60,13 @@ class Module4Service {
             row -> { results.put(row.getInt(1), new Result(row.getInt(2), row.getInt(3))); }, student);
         var summaries = jdbc.query("""
             SELECT assessment_id, class_id, module_id, name, description FROM assessments
-            WHERE EXISTS (SELECT 1 FROM assessment_options o WHERE o.assessment_id = assessments.assessment_id)
             ORDER BY assessment_id
             """, (row, index) -> new Assessment(row.getInt(1), row.getInt(2), row.getString(3),
                 row.getString(4), row.getString(5), List.of()));
         List<Assessment> assessments = summaries.stream().map(item -> new Assessment(
-            item.id(), item.courseId(), item.moduleId(), item.title(), item.description(), questions(item.id()))).toList();
+            item.id(), item.courseId(), item.moduleId(), item.title(), item.description(),
+            content.load(item.id(), item.courseId()).questions())).filter(item -> !item.questions().isEmpty()).toList();
         return new Progress(courseIds, results, assessments);
-    }
-
-    private List<Question> questions(int assessment) {
-        record QuestionRow(String id, String prompt) {}
-        var questions = jdbc.query("""
-            SELECT question_id, prompt FROM assessment_questions
-            WHERE assessment_id = ? ORDER BY position, question_id
-            """, (row, index) -> new QuestionRow(row.getString(1), row.getString(2)), assessment);
-        return questions.stream().map(question -> new Question(question.id(), question.prompt(), jdbc.query("""
-            SELECT option_id, label FROM assessment_options
-            WHERE assessment_id = ? AND question_id = ? ORDER BY position, option_id
-            """, (row, index) -> new Option(row.getString(1), row.getString(2)), assessment, question.id()))).toList();
     }
 
     @Transactional
@@ -106,20 +96,16 @@ class Module4Service {
             """, (row, index) -> new Result(row.getInt(1), row.getInt(2)), assessmentId, student);
         if (!existing.isEmpty()) return existing.getFirst();
 
-        var questions = questions(assessmentId);
+        var quiz = content.load(assessmentId, classes.getFirst());
+        var questions = quiz.questions();
         if (questions.isEmpty() || answers == null || answers.size() != questions.size()
             || questions.stream().anyMatch(question -> question.options().stream()
                 .noneMatch(option -> option.id().equals(answers.get(question.id()))))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select one valid option for every question.");
         }
-        var key = new LinkedHashMap<String, String>();
-        jdbc.query("SELECT question_id, option_id FROM assessment_options WHERE assessment_id = ? AND is_correct = TRUE",
-            row -> {
-                if (key.put(row.getString(1), row.getString(2)) != null) {
-                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Assessment answer key is incomplete or invalid.");
-                }
-            }, assessmentId);
-        if (key.size() != questions.size()) {
+        var key = quiz.answers();
+        if (key.size() != questions.size() || questions.stream().anyMatch(question ->
+            question.options().stream().noneMatch(option -> option.id().equals(key.get(question.id()))))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Assessment answer key is incomplete or invalid.");
         }
         int earned = (int) key.entrySet().stream()

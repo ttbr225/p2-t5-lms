@@ -58,3 +58,28 @@ The backend uses the account from authentication for enrollment and grades. It s
 Mock mode includes one five-question assessment for each of the 14 catalog courses, including inactive courses. The regular enrollment check still applies. Existing REST quiz links and recorded scores continue to work.
 
 For backend mode, run `SQL/module4_course_assessments.sql` after the Module 4 schema migration and after loading your course rows. If using `SQL/module4_sample_course.sql`, run that sample first. The assessment seed matches the catalog titles to existing MySQL class IDs. It adds one quiz to matching classes without assessments and extends the original three-question REST sample when present. Existing grades and other assessments are preserved. Re-running the seed after a successful run does not add another quiz to the same class. Classes with titles outside the demo catalog need their own quiz content.
+
+## Read assessment questions from MongoDB
+
+1. Create the `lms_content` database with the `assignments_mongo` and `lessons_mongo` collections, including the unique index on `assignments_mongo.assignments_id`.
+2. Apply the Module 4 MySQL schema and course-assessment seed from the previous sections. Populate the MySQL quiz data before importing.
+3. Stop Spring Boot. In the PowerShell window you use to start it, set the following variables. Use the same MySQL connection variables as before.
+
+   ```powershell
+   $env:LMS_MONGO_URI = 'mongodb://localhost:27017/lms_content?serverSelectionTimeoutMS=5000'
+   $env:LMS_MONGO_IMPORT_QUESTIONS = 'true'
+   cd backend
+   .\mvnw.cmd spring-boot:run
+   ```
+
+4. In a second PowerShell window, verify that the import populated MongoDB.
+
+   ```powershell
+   mongosh "mongodb://localhost:27017/lms_content" --eval 'db.assignments_mongo.countDocuments()'
+   ```
+
+   Expect the number of populated MySQL assessments. After verifying, stop Spring Boot and run `Remove-Item Env:LMS_MONGO_IMPORT_QUESTIONS` in the backend terminal. Restart Spring Boot with `LMS_MONGO_URI` still set.
+
+5. With `VITE_USE_MOCK=false`, sign in, enroll, and open an ungraded assessment. Submit it and verify the score persists in MySQL.
+
+The import matches MongoDB `assignments_id` and `class_id` to the existing MySQL IDs and initializes `created_at` on insert. It skips SQL assessments without questions and preserves existing MongoDB content. Once enabled, MongoDB supplies the ordered question and option arrays along with the server-side answer key. The student API returns question and option text without `correct_option_id`. MySQL still provides course and assessment metadata, users, enrollment and grades. Leave `LMS_MONGO_URI` unset to use the existing SQL question store. Lesson loading is outside this Module 4 integration.
