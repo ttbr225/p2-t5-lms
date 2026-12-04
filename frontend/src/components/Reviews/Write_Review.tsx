@@ -44,7 +44,6 @@ function WriteReview({
         e.preventDefault();
 
         onSubmit({
-            reviewId: existingReview?.reviewId,
             classId,
             className,
             instructorName,

@@ -18,7 +18,10 @@ CREATE TABLE IF NOT EXISTS `users` (
 CREATE TABLE IF NOT EXISTS `classes` (
     `class_id` INT NOT NULL AUTO_INCREMENT,
     `class` VARCHAR(255) NOT NULL,
+    `class_category` VARCHAR(255) NOT NULL,
     `teacher_id` INT NOT NULL,
+    `start_date` DATE NOT NULL,
+    `end_date` DATE NOT NULL,
     `created_at` DATE NOT NULL DEFAULT (CURRENT_DATE),
     `created_by` INT NOT NULL,
     `updated_at` DATE NULL,
@@ -79,6 +82,8 @@ CREATE TABLE IF NOT EXISTS `reviews_from_students` (
     `content_score` INT NOT NULL,
     `pacing_score` INT NOT NULL,
     `review_text` VARCHAR(255) NULL,
+    `Likes` INT NOT NULL DEFAULT (0),
+    `Dislikes` INT NOT NULL DEFAULT (0),
     `created_at` DATE NOT NULL DEFAULT (CURRENT_DATE),
     `modified_at` DATE NULL,
     PRIMARY KEY (`user_id`, `class_id`),
@@ -88,6 +93,41 @@ CREATE TABLE IF NOT EXISTS `reviews_from_students` (
         REFERENCES `users` (`user_id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
     CONSTRAINT `fk_reviews_from_students_class` FOREIGN KEY (`class_id`)
         REFERENCES `classes` (`class_id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `notifications` (
+    `notification_id` INT NOT NULL AUTO_INCREMENT,
+    `title` VARCHAR(150) NOT NULL,
+    `message` VARCHAR(2000) NOT NULL,
+    `type` ENUM('ASSESSMENT_SCORE', 'ENROLMENT', 'ANNOUNCEMENT', 'COURSE_UPDATE', 'REMINDER') CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `audience_type` ENUM('USER', 'CLASS', 'ROLE', 'ALL') CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `target_user_id` INT NULL,
+    `target_class_id` INT NULL,
+    `target_role` ENUM('STUDENT', 'TEACHER', 'ADMIN') CHARACTER SET ascii COLLATE ascii_bin NULL,
+    `created_by` INT NULL COMMENT 'NULL for system notifications (grades, enrolment)',
+    `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (`notification_id`),
+    KEY `idx_notifications_creator` (`created_by`),
+    CONSTRAINT `fk_notifications_creator` FOREIGN KEY (`created_by`)
+        REFERENCES `users` (`user_id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT `fk_notifications_target_user` FOREIGN KEY (`target_user_id`)
+        REFERENCES `users` (`user_id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT `fk_notifications_target_class` FOREIGN KEY (`target_class_id`)
+        REFERENCES `classes` (`class_id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `notification_recipients` (
+    `recipient_id` INT NOT NULL AUTO_INCREMENT,
+    `notification_id` INT NOT NULL,
+    `user_id` INT NOT NULL,
+    `read_at` DATETIME(6) NULL,
+    PRIMARY KEY (`recipient_id`),
+    UNIQUE KEY `uq_notification_recipient` (`notification_id`, `user_id`),
+    KEY `idx_notification_recipients_user` (`user_id`),
+    CONSTRAINT `fk_notification_recipients_notification` FOREIGN KEY (`notification_id`)
+        REFERENCES `notifications` (`notification_id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT `fk_notification_recipients_user` FOREIGN KEY (`user_id`)
+        REFERENCES `users` (`user_id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 

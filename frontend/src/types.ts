@@ -25,3 +25,5 @@ export interface Course {
 }
 
 export type NavKey = 'courses' | 'programs' | 'instructors' | 'schedule';
+
+export type Role = 'student' | 'teacher' | 'admin';
