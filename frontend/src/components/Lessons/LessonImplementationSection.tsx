@@ -4,7 +4,7 @@
  */
 
 import { LuCode } from "react-icons/lu";
-import type { Lesson } from "../../interfaces/Lesson";
+import type { Lesson } from "../../interfaces/Lessons/Lesson";
 import CollapsibleLessonSection from "./CollapsibleLessonSection";
 import LessonContentRenderer from "./LessonContentRenderer";
 import LessonCodeBlock from "./LessonCodeBlock";

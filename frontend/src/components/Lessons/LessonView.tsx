@@ -7,14 +7,14 @@ import {
   LuPencil,
   LuTarget,
 } from "react-icons/lu";
-import type { Lesson } from "../../interfaces/Lesson";
+import type { Lesson } from "../../interfaces/Lessons/Lesson";
 import CollapsibleLessonSection from "./CollapsibleLessonSection";
 import LessonReadingSection from "./LessonReadingSection";
 import LessonVideoSection from "./LessonVideoSection";
 import LessonCodeBlock from "./LessonCodeBlock";
 import LessonImplementationSection from "./LessonImplementationSection";
+import LessonPracticeQuestionsSection from "./LessonPracticeQuestionsSection";
 import "../../styles/Lessons/LessonPage.css";
-
 
 /** The lesson supplied by the page or, later, an API response. */
 type LessonViewProps = { lesson: Lesson };
@@ -91,6 +91,9 @@ export default function LessonView({ lesson }: LessonViewProps) {
                 <LessonCodeBlock code={lesson.practiceSolution} />
               </CollapsibleLessonSection>
             )}
+          <LessonPracticeQuestionsSection
+            questions={lesson.practiceQuestions}
+          />
         </div>
       </div>
     </article>
