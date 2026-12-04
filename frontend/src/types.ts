@@ -12,6 +12,7 @@ export type CourseCategory =
 export interface Course {
   id: number;
   title: string;
+  description?: string;
   category: CourseCategory;
   instructor: string;
   lessons: number;
@@ -24,3 +25,5 @@ export interface Course {
 }
 
 export type NavKey = 'courses' | 'programs' | 'instructors' | 'schedule';
+
+export type Role = 'student' | 'teacher' | 'admin';
