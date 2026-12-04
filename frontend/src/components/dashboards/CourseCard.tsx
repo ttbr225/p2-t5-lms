@@ -1,10 +1,11 @@
 import { LuBookOpen, LuClock } from 'react-icons/lu';
 import { Link } from 'react-router';
-import type { Course } from '../../types';
+import type { Course, Role } from '../../types';
 import './CourseCard.css';
 
 interface Props{
     course: Course;
+    role: Role;
 }
 
 const initials = (name: string) =>
@@ -13,11 +14,11 @@ const fmt = (date: Date) =>
     date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 
-export default function CourseCard({course}: Props){
+export default function CourseCard({course, role}: Props){
     const[from, to] = course.theme;
 
     return(
-        <Link to = {`/courses/${course.title}`} className = "course-card">
+        <Link to = {`/${role}/courses/${course.id}`} className = "course-card">
             <div className = "thumb" style = {{background: `linear-gradient(135deg, ${from}, ${to}`}}>
                 <span className = "thumb-letter">{course.title[0]}</span>
             </div>
