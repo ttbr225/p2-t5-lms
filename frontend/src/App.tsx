@@ -3,6 +3,7 @@ import DashboardPage from './pages/DashboardPage'
 import CourseManager from './components/dashboards/Home'
 import { AssessmentPage, AssessmentsPage,CourseDetailsPage, EnrollmentPage } from './features/module4/Module4Pages'
 import LessonListPage from './pages/LessonListPage'
+import NotifcationsPage from './pages/NotificationsPage'
 
 function App() {
   return (
@@ -18,6 +19,12 @@ function App() {
         <Route path="assessments/:assessmentId" element={<AssessmentPage />} />
         <Route path="lessons" element={<LessonListPage />} />
       </Route>
+      <Route path="/student/dashboard" element={<DashboardPage role = "student"/>} />
+      <Route path="/teacher/dashboard" element={<DashboardPage role = "teacher"/>} />
+      <Route path="/admin/dashboard" element={<DashboardPage role = "admin"/>} /> 
+      <Route path="/student/notifications" element={<NotifcationsPage role = "student"/>} />     
+      <Route path="/teacher/notifications" element={<NotifcationsPage role = "teacher"/>} />    
+      <Route path="/admin/notifications" element={<NotifcationsPage role = "admin"/>} />    
     </Routes>
   )
 }
