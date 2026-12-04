@@ -68,3 +68,7 @@
 .m4-course-details {
   margin-top: 1rem;
 }
+.m4-sign-in { display: grid; gap: .75rem; max-width: 28rem; }
+.m4-sign-in label { display: grid; gap: .25rem; }
+.m4-sign-in input { border: 1px solid #64748b; border-radius: .35rem; padding: .35rem .5rem; }
+.m4-sign-in button { justify-self: start; }
