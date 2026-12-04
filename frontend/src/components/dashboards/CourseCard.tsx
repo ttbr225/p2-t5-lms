@@ -1,4 +1,5 @@
 import { LuBookOpen, LuClock } from 'react-icons/lu';
+import { Link } from 'react-router';
 import type { Course } from '../../types';
 import './CourseCard.css';
 
@@ -16,7 +17,7 @@ export default function CourseCard({course}: Props){
     const[from, to] = course.theme;
 
     return(
-        <article className = "course-card">
+        <Link to = {`/courses/${course.title}`} className = "course-card">
             <div className = "thumb" style = {{background: `linear-gradient(135deg, ${from}, ${to}`}}>
                 <span className = "thumb-letter">{course.title[0]}</span>
             </div>
@@ -38,9 +39,7 @@ export default function CourseCard({course}: Props){
                     <span className="avatar avatar-sm" style={{ background: to }}>{initials(course.instructor)}</span>
                     <span>by {course.instructor}</span>
                 </div>
-
-                <button className="btn btn-outline btn-block">View Details</button>
             </div>
-        </article>
+        </Link>
     );
 }

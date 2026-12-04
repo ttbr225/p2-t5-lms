@@ -24,7 +24,9 @@ export default function Home({role} : {role : Role}){
     const [category, setCategory] = useState('All');
     const [instructor, setInstructor] = useState('All');
     const [sort, setSort] = useState<SortKey>('newest');
-    const [perPage, setPerPage] = useState(7); // 7 courses + 1 promo card = 2 full rows of 4
+    // 7 courses + 1 promo card = 2 full rows of 4, teachers/admins no promo card
+    const [perPage, setPerPage] = useState(role === 'student' ? 7 : 8); 
+    const perPageOptions = role === 'student' ? [7, 11, 15] : [8, 12, 16];
     const [page, setPage] = useState(1);
 
     type StatusFilter = 'all' | 'active' | 'inactive';
@@ -84,7 +86,7 @@ return(
                 {role === 'student' && (
                    <button className="btn btn-primary" onClick={handleExplore}>Explore Courses</button>
                 )}
-                {role === 'teacher' || role === 'admin' && (
+                {(role === 'teacher' || role === 'admin') && (
                     <button className="btn btn-primary" onClick={handleCreate}>Create Courses</button>
                 )}
                 <NotificationBell user={currentUser} onViewAll={() => navigate(`/${role}/notifications`)} />
@@ -157,7 +159,7 @@ return(
             <label className="per-page">
               Show
               <select value={perPage} onChange={(e) => setPerPage(Number(e.target.value))}>
-                {[7, 11, 15].map((n) => <option key={n} value={n}>{n}</option>)}
+                {perPageOptions.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
               per page
             </label>
