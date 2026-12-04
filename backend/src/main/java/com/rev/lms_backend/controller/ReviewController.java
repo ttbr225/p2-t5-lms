@@ -18,7 +18,7 @@ public class ReviewController {
     }
 
     @GetMapping("/{classid}")
-    public List<ReviewDTO> getReviewsByClassId(@PathVariable Integer classId) {
+    public List<ReviewDTO> getReviewsByClassId(@PathVariable("classid") Integer classId) {
         return reviewService.getReviewsForClass(classId);
     }
 
