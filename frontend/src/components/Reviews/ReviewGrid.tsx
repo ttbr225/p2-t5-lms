@@ -3,7 +3,6 @@ import type { ReviewData } from "./Review";
 
 const reviews: ReviewData[] = [
     {
-        reviewId: 1,
         userId: 100,
         classId: 1,
         className: "Full Stack Web Development",
@@ -22,7 +21,6 @@ const reviews: ReviewData[] = [
         userReaction: null,
     },
     {
-        reviewId: 2,
         userId: 101,
         classId: 2,
         className: "Data Structures",
@@ -40,7 +38,6 @@ const reviews: ReviewData[] = [
         userReaction: null,
     },
     {
-        reviewId: 3,
         userId: 102,
         classId: 3,
         className: "Database Systems",
@@ -72,7 +69,10 @@ function ReviewGrid() {
             }}
         >
             {reviews.map((review) => (
-                <Review key={review.reviewId} initialReview={review} />
+                <Review
+                    key={`${review.userId}-${review.classId}`}
+                    initialReview={review}
+                />
             ))}
         </div>
     );

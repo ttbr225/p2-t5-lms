@@ -1,7 +1,6 @@
 import { useState } from "react";
 
 export interface ReviewData {
-    reviewId: number;
     userId: number;
     classId: number;
 
@@ -31,7 +30,6 @@ interface ReviewProps {
 }
 
 const defaultReview: ReviewData = {
-    reviewId: 1,
     userId: 100,
     classId: 1,
     className: "Full Stack Web Development",
