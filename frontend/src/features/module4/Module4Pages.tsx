@@ -62,18 +62,77 @@ export function EnrollmentPage() {
             const enrolled = data.courseIds.includes(course.id);
             return (
               <li className="m4-card m4-row" key={course.id}>
-                <div><h2>{course.title}</h2><p>{course.instructor} · {course.lessons} lessons</p></div>
-                {enrolled
-                  ? <Link to={`${assessmentsPath}?course=${course.id}`}>Enrolled · Assessments</Link>
-                  : <button className="btn btn-dark" disabled={!course.isActive || pending !== undefined}
-                      onClick={() => void handleEnroll(course.id, course.title)}>
-                      {pending === course.id ? 'Enrolling…' : course.isActive ? 'Enroll' : 'Enrollment closed'}
-                    </button>}
-              </li>
+                <div>
+                  <h2>{course.title}</h2>
+                  <p>{course.instructor} · {course.lessons} lessons</p>
+                </div>
+
+                <div className="m4-course-actions">
+                  <Link
+                    className="btn btn-outline"
+                    to={`/dashboard/enrollment/${course.id}`}
+                    aria-label={`Course Details for ${course.title}`}
+                  >
+                    Course Details
+                  </Link>
+
+                  {enrolled ? (
+                    <Link to={`${assessmentsPath}?course=${course.id}`}>
+                      Enrolled · Assessments
+                    </Link>
+                  ) : (
+                    <button
+                      className="btn btn-dark"
+                      disabled={!course.isActive || pending !== undefined}
+                      onClick={() => void handleEnroll(course.id, course.title)}
+                    >
+                      {pending === course.id
+                        ? 'Enrolling…'
+                        : course.isActive
+                          ? 'Enroll'
+                          : 'Enrollment closed'}
+                        </button>
+                )}
+              </div>
+            </li>
             );
           })}
           {courses.length === 0 && <li>No courses available.</li>}
         </ul>
+      )}
+    </section>
+  );
+}
+
+export function CourseDetailsPage() {
+  const { courseId } = useParams();
+  const { data, error } = useModule4();
+  const course = data?.courses.find(
+    (item) => String(item.id) === courseId,
+  );
+
+  return (
+    <section className="m4-page">
+      <Link to="/dashboard/enrollment">Back to enrollment</Link>
+
+      {!data ? (
+        <LoadStatus error={error} />
+      ) : !course ? (
+        <h1>Course not found</h1>
+      ) : (
+        <article className="m4-card m4-course-details">
+          <h1>{course.title}</h1>
+          <p>
+            {course.description?.trim() ||
+              'A course description is not available yet.'}
+          </p>
+          <dl>
+            <div><dt>Category</dt><dd>{course.category}</dd></div>
+            <div><dt>Instructor</dt><dd>{course.instructor}</dd></div>
+            <div><dt>Lessons</dt><dd>{course.lessons}</dd></div>
+            <div><dt>Estimated duration</dt><dd>{course.durationHours} hours</dd></div>
+          </dl>
+        </article>
       )}
     </section>
   );

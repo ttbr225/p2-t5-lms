@@ -57,3 +57,14 @@
 
 .m4-option:hover, .m4-option:has(:checked) { background: #edf7fc; }
 .m4-option input { accent-color: #006da8; flex-shrink: 0; }
+
+.m4-course-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem .75rem;
+}
+
+.m4-course-details {
+  margin-top: 1rem;
+}

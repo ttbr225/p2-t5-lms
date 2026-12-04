@@ -12,6 +12,7 @@ export type CourseCategory =
 export interface Course {
   id: number;
   title: string;
+  description?: string;
   category: CourseCategory;
   instructor: string;
   lessons: number;
