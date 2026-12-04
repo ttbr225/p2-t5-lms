@@ -2,7 +2,7 @@
 
 import { Link } from "react-router";
 import { LuArrowLeft } from "react-icons/lu";
-import type { Lesson } from "../interfaces/Lesson";
+import type { Lesson } from "../../interfaces/Lesson";
 import LessonView from "../../components/Lessons/LessonView";
 
 /** Lesson data and an explicit return destination supplied by the caller. */
