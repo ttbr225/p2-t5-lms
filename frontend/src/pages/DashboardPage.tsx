@@ -9,6 +9,7 @@ export default function DashboardPage() {
         <main className="content">
           <nav className="m4-nav" aria-label="Dashboard">
             <NavLink to="/dashboard" end>Courses</NavLink>
+            <NavLink to="/dashboard/lessons">Lessons</NavLink>
             <NavLink to={assessmentsPath}>Assessments</NavLink>
           </nav>
           <Outlet />
