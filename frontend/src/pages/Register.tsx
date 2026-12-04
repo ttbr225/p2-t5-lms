@@ -6,6 +6,7 @@ import Logo from "../assets/LMS.png";
 import { Link } from "react-router";
 import RadioButton from "../components/RadioButton";
 import type { RegisterForm, RegisterErrors } from "../interfaces/Auth";
+import { register } from "../api/authService";
 
 function Register() {
     const [email, setEmail] = useState('');
@@ -19,7 +20,7 @@ function Register() {
     const choices = ["Student", "Teacher"];
     const [errors, setErrors] = useState<Partial<RegisterErrors>>({});
 
-    function handleSubmit(e: React.SubmitEvent<HTMLFormElement>): void {
+    async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>): Promise<void> {
         e.preventDefault();
         
         const validateErrors = validateForm();
@@ -33,7 +34,13 @@ function Register() {
             password: password,
         } as RegisterForm;
 
-        console.log(user);
+        try {
+            const response = await register(user);
+            console.log(response.data)
+        } catch (e) {
+            console.log(e);
+        }
+
     }
 
     function canSubmit(): boolean | undefined {

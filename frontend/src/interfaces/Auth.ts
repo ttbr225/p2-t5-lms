@@ -4,7 +4,6 @@ export interface RegisterForm {
     email: string;
     role: "student" | "teacher" | "admin";
     password: string;
-    verifyPassword: string;
 }
 
 export interface RegisterErrors {
