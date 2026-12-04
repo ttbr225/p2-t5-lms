@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS `users` (
 CREATE TABLE IF NOT EXISTS `classes` (
     `class_id` INT NOT NULL AUTO_INCREMENT,
     `class` VARCHAR(255) NOT NULL,
+    `class_category` VARCHAR(255) NOT NULL,
     `teacher_id` INT NOT NULL,
     `start_date` DATE NOT NULL,
     `end_date` DATE NOT NULL,
@@ -81,6 +82,8 @@ CREATE TABLE IF NOT EXISTS `reviews_from_students` (
     `content_score` INT NOT NULL,
     `pacing_score` INT NOT NULL,
     `review_text` VARCHAR(255) NULL,
+    `Likes` INT NOT NULL DEFAULT (0),
+    `Dislikes` INT NOT NULL DEFAULT (0),
     `created_at` DATE NOT NULL DEFAULT (CURRENT_DATE),
     `modified_at` DATE NULL,
     PRIMARY KEY (`user_id`, `class_id`),
