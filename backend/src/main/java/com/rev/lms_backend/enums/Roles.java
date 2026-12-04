@@ -1,6 +1,7 @@
 package com.rev.lms_backend.enums;
 
-
-public class Roles {
-    
+public enum Roles {
+    STUDENT,
+    TEACHER,
+    ADMIN
 }
