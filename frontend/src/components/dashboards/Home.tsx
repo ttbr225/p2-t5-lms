@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LuSearch } from 'react-icons/lu';
+import { useNavigate } from 'react-router';
+import { getCurrentUser } from '../../currentUser';
 import { getCourses } from '../../services/courseService';
 import '../../styles/dashboard-theme.css';
-import type { Course } from '../../types';
+import type { Course, Role } from '../../types';
+import NotificationBell from '../notifications/NotificationBell';
 import CourseCard from './CourseCard';
 import './Home.css';
 import Pagination from './Pagination';
@@ -10,8 +13,9 @@ import PromoCard from './PromoCard';
 
 type SortKey = 'newest' | 'title';
 
-export default function Home({role} : {role : String}){
-    const user = role;
+export default function Home({role} : {role : Role}){
+    const navigate = useNavigate();
+    const currentUser = getCurrentUser(role);
     const[courses, setCourses] = useState<Course[]>([]);
     const[loading, setLoading] = useState(true);
     const[error, setError] = useState<string | null>(null);
@@ -52,7 +56,12 @@ export default function Home({role} : {role : String}){
         }
  }, [courses, query, category, instructor, sort, status]);
 
-useEffect(() => setPage(1), [query, category, instructor, sort, perPage, status]);
+const filterKey = [query, category, instructor, sort, perPage, status].join('|');
+const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
+    setPage(1);
+}
   
 const counts = {
     all: courses.length,
@@ -72,12 +81,13 @@ return(
                 <h1 className = "page-title">Dashboard</h1>
             </div>
             <div className = "header-actions">
-                {user === 'student' && (
+                {role === 'student' && (
                    <button className="btn btn-primary" onClick={handleExplore}>Explore Courses</button>
                 )}
-                {user === 'teacher' || user === 'admin' && (
+                {role === 'teacher' || role === 'admin' && (
                     <button className="btn btn-primary" onClick={handleCreate}>Create Courses</button>
                 )}
+                <NotificationBell user={currentUser} onViewAll={() => navigate(`/${role}/notifications`)} />
             </div>
         </div>
 
