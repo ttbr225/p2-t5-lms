@@ -4,10 +4,10 @@ import CourseManager from './components/dashboards/Home'
 import { AssessmentPage, AssessmentsPage,CourseDetailsPage, EnrollmentPage } from './features/module4/Module4Pages'
 import LessonListPage from './pages/LessonListPage'
 import NotifcationsPage from './pages/NotificationsPage'
-
 import LessonPreviewPage from './pages/Lessons/Temp_LessonPreviewPage.tsx';
 import Login from './pages/Login.tsx'
 import Register from './pages/Register.tsx'
+
 function App() {
   return (
     <Routes>

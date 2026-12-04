@@ -1,12 +1,14 @@
 import { useState } from "react";
 import Input from "../components/Input";
 import Button from "../components/Button";
-import Logo from "../assets/LMS.png";
+import Logo from "../assets/LMS-2.png";
 import { Link } from "react-router";
+import { login } from "../api/authService";
 
 function Login() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    let error = "";
 
     function canSubmit(): boolean | undefined {
         if(!email.trim() || !password.trim()) {
@@ -14,6 +16,15 @@ function Login() {
         }
 
         return true;
+    }
+
+    async function handleSubmit(): Promise<void> {
+        try {
+            const response = await login({ email , password });
+            console.log("Success: ", response.data);
+        } catch (e) {
+            console.error("ERROR: ", e);
+        }
     }
 
     return (
@@ -33,7 +44,8 @@ function Login() {
                     <Input label="Email" value={email} onChange={setEmail} type="email" />
                     <Input label="Password" value={password} onChange={setPassword} type="password" />
                     <p className="text-sm text-center mb-5 text-[#003554]">Don't have an account? <Link className="text-blue-600 underline" to="/Register">Register</Link></p>
-                    <Button label="Login" type="submit" disabled={!canSubmit()} />
+                    <p className="text-xs bg-red-500">{error}</p>
+                    <Button label="Login" type="submit" disabled={!canSubmit()} onClick={handleSubmit} />
                 </div>
             </form>
         </div>

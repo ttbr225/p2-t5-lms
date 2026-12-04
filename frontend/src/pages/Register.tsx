@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Input from "../components/Input";
 import Button from "../components/Button";
-import Logo from "../assets/LMS.png";
+import Logo from "../assets/LMS-2.png";
 import { Link } from "react-router";
 import RadioButton from "../components/RadioButton";
 import type { RegisterForm, RegisterErrors } from "../interfaces/Auth";

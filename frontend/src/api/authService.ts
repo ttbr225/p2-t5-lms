@@ -6,8 +6,8 @@ export const register = async (data: RegisterForm) => {
     return axios.post("auth/register", data);
 }
 
-export const login = async (data: User) => {
-    axios.post("auth/login", data);
+export const login = async (data: Partial<User>) => {
+    return axios.post("auth/login", data);
 }
 
 export const logout = async () => {
