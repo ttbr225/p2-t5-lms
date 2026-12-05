@@ -1,15 +1,19 @@
-import axios from "axios";
+import api from "./axios";
 import type { RegisterForm } from "../interfaces/Auth";
 import type { User } from "../interfaces/User";
 
-export const register = (data: RegisterForm) => {
-    axios.post("auth/register", data);
+export const register = async (data: RegisterForm) => {
+    return api.post("auth/register", data);
 }
 
-export const login = (data: User) => {
-    axios.post("auth/login", data);
+export const login = async (data: Pick<User, "email"> & { password: string }) => {
+    return api.post("auth/login", data);
 }
 
-export const logout = () => {
-    axios.post("auth/logout");
+export const getCurrentUser = async () => {
+    return api.get<unknown>("auth/me");
+}
+
+export const logout = async () => {
+    return api.post("auth/logout");
 }
