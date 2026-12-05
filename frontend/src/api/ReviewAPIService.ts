@@ -16,7 +16,7 @@ export type ReviewReaction = "LIKE" | "DISLIKE" | null;
 export async function getReviewsByClassId(
     classId: number
 ): Promise<ReviewData[]> {
-    const response = await api.get<ReviewData[]>(`/api/reviews/${classId}`);
+    const response = await api.get<ReviewData[]>(`/reviews/${classId}`);
     return response.data;
 }
 
@@ -25,7 +25,7 @@ export async function getReviewByStudentIdAndClassId(
     classId: number
 ): Promise<ReviewSubmission | null> {
     const response = await api.get<ReviewSubmission | null>(
-        `/api/reviews/${studentId}/${classId}`
+        `/reviews/${studentId}/${classId}`
     );
     return response.data || null;
 }
@@ -33,14 +33,14 @@ export async function getReviewByStudentIdAndClassId(
 export async function postReview(
     review: ReviewSubmission
 ): Promise<void> {
-    await api.post("/api/reviews", review);
+    await api.post("/reviews", review);
 }
 
 export async function putReview(
     review: ReviewSubmission
 ): Promise<void> {
     await api.put(
-        `/api/reviews/${review.userId}/${review.classId}`,
+        `/reviews/${review.userId}/${review.classId}`,
         review
     );
 }
