@@ -6,6 +6,8 @@ import {
   LuBookOpen,
   LuClipboardList,
   LuGripVertical,
+  LuPencil,
+  LuTrash2,
 } from "react-icons/lu";
 import type { DragEvent } from "react";
 import type {
@@ -13,6 +15,7 @@ import type {
   CourseModuleId,
 } from "../../interfaces/Modules/CourseModule";
 import LessonMoveMenu from "./LessonMoveMenu";
+import ExternalContentActions from "./ExternalContentActions";
 type Props = {
   title: string;
   kind: string;
@@ -102,11 +105,15 @@ export default function ModuleContentRow({
           >
             <LuArrowDown aria-hidden="true" />
           </button>
+          {(kind === "assessment" || kind === "assignment") && (
+            <ExternalContentActions kind={kind} disabled={disabled} />
+          )}
           {editHref && (
             <Link
-              className="learning-button learning-button--secondary learning-button--small"
+              className="learning-button learning-button--secondary learning-button--small learning-button--row-action"
               to={editHref}
             >
+              <LuPencil aria-hidden="true" />
               Edit
             </Link>
           )}
@@ -121,10 +128,11 @@ export default function ModuleContentRow({
           {onDelete && (
             <button
               type="button"
-              className="learning-button learning-button--danger learning-button--small"
+              className="learning-button learning-button--danger learning-button--small learning-button--row-action"
               onClick={onDelete}
               disabled={disabled}
             >
+              <LuTrash2 aria-hidden="true" />
               Delete lesson
             </button>
           )}

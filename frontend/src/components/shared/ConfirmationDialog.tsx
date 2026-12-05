@@ -69,7 +69,7 @@ export default function ConfirmationDialog({
         <button
           ref={cancel}
           type="button"
-          className="learning-button learning-button--secondary"
+          className="learning-button learning-button--danger"
           disabled={pending}
           onClick={onCancel}
         >

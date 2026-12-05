@@ -600,3 +600,84 @@
 .learning-notice:empty {
   display: none;
 }
+
+/* Each action group has consistent sizing, including navigation Links styled as buttons. */
+.learning-page .learning-button--small {
+  font-size: 0.82rem;
+}
+.learning-module__action-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+}
+.learning-page .learning-button--module-action {
+  width: auto;
+  height: 40px;
+  padding: 0 14px;
+}
+.learning-page .learning-button--row-action {
+  width: auto;
+  height: 40px;
+  padding: 0 14px;
+  flex-shrink: 0;
+}
+.learning-module__actions {
+  max-width: 100%;
+  min-width: 0;
+}
+/* Tinted/outlined actions fill with their normal color on hover. */
+.learning-button--secondary:hover:not(:disabled),
+.learning-text-button:hover:not(:disabled),
+.learning-back:hover,
+.learning-order-button:hover:not(:disabled),
+.learning-drag-handle:hover:not(:disabled) {
+  background: #006494;
+  border-color: #006494;
+  color: #fff;
+}
+@media (max-width: 760px) {
+  .learning-module__actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+.learning-move-menu__panel > .learning-button {
+  width: auto;
+  height: 40px;
+  padding: 0 14px;
+}
+@media (max-width: 760px) {
+  .learning-move-menu.is-open {
+    flex-basis: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .learning-move-menu.is-open .learning-move-menu__panel {
+    position: static;
+    width: 270px;
+    max-width: 100%;
+    margin-top: 8px;
+  }
+}
+/* Retain an unobtrusive end-of-module drop target without instruction text. */
+.learning-module__drop-area {
+  padding: 0;
+  min-height: 18px;
+  border-top: 0;
+}
+
+/* Text actions share height, padding, and normal weight; their labels determine width. */
+.learning-page .learning-button,
+.learning-dialog .learning-button {
+  width: auto;
+  height: 40px;
+  padding: 0 14px;
+  font-weight: 400;
+  flex-shrink: 0;
+}
+.learning-button > svg {
+  flex-shrink: 0;
+}

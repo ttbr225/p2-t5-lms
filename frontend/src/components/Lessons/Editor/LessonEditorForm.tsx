@@ -5,10 +5,7 @@ import { LuCircleHelp, LuVideo } from "react-icons/lu";
 import type { Lesson } from "../../../interfaces/Lessons/Lesson";
 import type { LessonContent } from "../../../interfaces/Lessons/LessonContent";
 import type { LearningActor } from "../../../features/learningContent/learningContent";
-import {
-  courseModulesPath,
-  lessonEditorPath,
-} from "../../../features/learningContent/learningContent";
+import { courseModulesPath } from "../../../features/learningContent/learningContent";
 import { saveLesson } from "../../../features/learningContent/learningContentService";
 import { validateLesson } from "../../../features/learningContent/validateLesson";
 import { hasLessonContent } from "../../../utils/Lessons/hasLessonContent";
@@ -114,7 +111,7 @@ export default function LessonEditorForm({
       delete lesson.practiceQuestions;
     return lesson;
   }
-  /** Saves a validated draft or publishes a separate student-visible snapshot. */
+  /** Saves the validated lesson, then returns to modules only after the write succeeds. */
   async function save(publish: boolean) {
     const lesson = preparedLesson();
     const problems = validateLesson(lesson);
@@ -125,21 +122,10 @@ export default function LessonEditorForm({
     try {
       await saveLesson(actor, courseId, lesson.moduleId, lesson, publish);
       setSavedSignature(JSON.stringify({ draft, enabled }));
-      setNotice(
-        publish
-          ? "Lesson published. Students can now open this version."
-          : "Draft saved. Students still see the last published version, if one exists.",
-      );
-      if (isNew)
-        navigate(
-          lessonEditorPath(actor.role, courseId, lesson.moduleId, lesson.id),
-          {
-            replace: true,
-            state: {
-              savedMessage: publish ? "Lesson published." : "Draft saved.",
-            },
-          },
-        );
+      navigate(courseModulesPath(actor.role, courseId), {
+        replace: isNew,
+        state: { savedMessage: publish ? "Lesson published." : "Draft saved." },
+      });
     } catch (error) {
       setErrors([
         error instanceof Error ? error.message : "Could not save the lesson.",
@@ -360,7 +346,7 @@ export default function LessonEditorForm({
           </span>
           <div className="lesson-form__actions">
             <button
-              className="learning-button learning-button--secondary learning-button--small"
+              className="learning-button learning-button--danger"
               type="button"
               onClick={leave}
               disabled={pending}

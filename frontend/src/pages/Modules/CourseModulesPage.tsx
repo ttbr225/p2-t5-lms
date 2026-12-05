@@ -1,8 +1,8 @@
 /** @file Coordinates module management, shared dragging, and deletion confirmations. */
 import { useMemo, useRef, useState } from "react";
 import type { DragEvent } from "react";
-import { Link, useParams } from "react-router";
-import { LuLayers, LuBookOpen, LuArrowDownUp, LuPlus } from "react-icons/lu";
+import { Link, useLocation, useParams } from "react-router";
+import { LuLayers, LuBookOpen, LuPlus } from "react-icons/lu";
 import type { Role } from "../../types";
 import type { CourseModuleId } from "../../interfaces/Modules/CourseModule";
 import type { LearningDrag } from "../../features/learningContent/learningContent";
@@ -42,7 +42,10 @@ export default function CourseModulesPage({ role }: { role: Role }) {
   const { data, error, refresh } = useCourseContent(actor, courseId);
   const queuedDrop = useRef<(() => void) | null>(null);
   const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState("");
+  const location = useLocation();
+  const [notice, setNotice] = useState<string>(
+    location.state?.savedMessage ?? "",
+  );
   const [failure, setFailure] = useState("");
   const [drag, setDrag] = useState<LearningDrag | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -146,7 +149,11 @@ export default function CourseModulesPage({ role }: { role: Role }) {
       );
       if (from < 0) return;
       const [item] = items.splice(from, 1);
-      items.splice(Math.min(from < index ? index - 1 : index, items.length), 0, item);
+      items.splice(
+        Math.min(from < index ? index - 1 : index, items.length),
+        0,
+        item,
+      );
       perform(
         () => reorderModuleItems(actor, courseId, source.id, items),
         "Content order saved.",
@@ -222,13 +229,6 @@ export default function CourseModulesPage({ role }: { role: Role }) {
                 <strong>{data.lessons.length}</strong>
                 <span>{canManage ? "Lessons" : "Published lessons"}</span>
               </div>
-              {canManage && (
-                <p>
-                  <LuArrowDownUp aria-hidden="true" />
-                  Drag a module or lesson by its grip. Use arrow buttons or Move
-                  for keyboard and touch.
-                </p>
-              )}
             </div>
             {canManage && (
               <section className="learning-create" aria-label="Create module">

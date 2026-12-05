@@ -338,3 +338,22 @@
 .lesson-toolbar-menu .lesson-editor__select-label select {
   max-width: 100%;
 }
+
+/* Outline/tinted toolbar actions use the same solid hover treatment as page buttons. */
+.lesson-editor__tool:hover:not(:disabled),
+.lesson-editor__context-tools button:hover,
+.lesson-editor__action--secondary:hover:not(:disabled) {
+  background: #006494;
+  border-color: #006494;
+  color: #fff;
+}
+.lesson-editor__action--danger {
+  background: #fff3f3;
+  border-color: #efbdc4;
+  color: #a61b30;
+}
+.lesson-editor__action--danger:hover:not(:disabled) {
+  background: #a61b30;
+  border-color: #a61b30;
+  color: #fff;
+}

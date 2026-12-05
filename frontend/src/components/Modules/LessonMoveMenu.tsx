@@ -21,10 +21,10 @@ export default function LessonMoveMenu({
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState("");
   return (
-    <div className="learning-move-menu">
+    <div className={`learning-move-menu ${open ? "is-open" : ""}`}>
       <button
         type="button"
-        className="learning-button learning-button--secondary learning-button--small"
+        className="learning-button learning-button--secondary learning-button--small learning-button--row-action"
         aria-label={`Move ${title} to another module`}
         aria-expanded={open}
         disabled={disabled}
@@ -67,7 +67,7 @@ export default function LessonMoveMenu({
           </button>
           <button
             type="button"
-            className="learning-button learning-button--secondary learning-button--small"
+            className="learning-button learning-button--danger learning-button--small"
             onClick={() => setOpen(false)}
           >
             Cancel move

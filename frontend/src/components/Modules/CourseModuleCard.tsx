@@ -244,36 +244,47 @@ export default function CourseModuleCard({
                 <LuArrowDown />
               </button>
             </div>
-            <Link
-              className="learning-button learning-button--create learning-button--small"
-              to={lessonEditorPath(actor.role, module.courseId, module.id)}
-            >
-              <LuPlus aria-hidden="true" />
-              Add lesson
-            </Link>
-            <button
-              type="button"
-              className="learning-button learning-button--secondary learning-button--small"
-              disabled={pending}
-              onClick={() => setRenaming(true)}
-            >
-              <LuPencil aria-hidden="true" />
-              Rename
-            </button>
-            <button
-              type="button"
-              className="learning-button learning-button--danger learning-button--small"
-              disabled={pending || module.items.length > 0}
-              title={
-                module.items.length
-                  ? "Remove all module content before deleting this module"
-                  : "Delete empty module"
-              }
-              onClick={onDeleteModule}
-            >
-              <LuTrash2 aria-hidden="true" />
-              Delete module
-            </button>
+            <div className="learning-module__action-buttons">
+              <Link
+                className="learning-button learning-button--create learning-button--small learning-button--module-action"
+                to={lessonEditorPath(actor.role, module.courseId, module.id)}
+              >
+                <LuPlus aria-hidden="true" />
+                Add lesson
+              </Link>
+              <button
+                type="button"
+                className="learning-button learning-button--create learning-button--small learning-button--module-action"
+                disabled={pending}
+                title="Assignment creation will be connected after the team changes are merged."
+              >
+                <LuPlus aria-hidden="true" />
+                Add assignment
+              </button>
+              <button
+                type="button"
+                className="learning-button learning-button--secondary learning-button--small learning-button--module-action"
+                disabled={pending}
+                onClick={() => setRenaming(true)}
+              >
+                <LuPencil aria-hidden="true" />
+                Rename
+              </button>
+              <button
+                type="button"
+                className="learning-button learning-button--danger learning-button--small learning-button--module-action"
+                disabled={pending || module.items.length > 0}
+                title={
+                  module.items.length
+                    ? "Remove all module content before deleting this module"
+                    : "Delete empty module"
+                }
+                onClick={onDeleteModule}
+              >
+                <LuTrash2 aria-hidden="true" />
+                Delete module
+              </button>
+            </div>
           </div>
         )}
       </header>
@@ -357,11 +368,7 @@ export default function CourseModuleCard({
         <div
           className={`learning-module__drop-area ${acceptsItem && over === "module" ? "is-active" : ""}`}
           aria-label={`Drop a lesson at the end of ${module.name}`}
-        >
-          {acceptsItem
-            ? "Drop here to place at the end"
-            : "Drag lessons between modules to organize your course"}
-        </div>
+        ></div>
       )}
     </section>
   );

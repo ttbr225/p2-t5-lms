@@ -62,7 +62,7 @@ export default function ModuleNameForm({
       {onCancel && (
         <button
           type="button"
-          className="learning-button learning-button--secondary"
+          className="learning-button learning-button--danger"
           onClick={onCancel}
           disabled={pending}
         >

@@ -355,3 +355,18 @@
 .lesson-form .lesson-accordion__arrow {
   border-radius: 7px;
 }
+
+/* Finish actions share height and padding while each label determines its width. */
+.lesson-author-page
+  .lesson-form__save
+  .lesson-form__actions
+  > .learning-button {
+  width: auto;
+  height: 40px;
+  padding: 0 14px;
+  font-size: 0.9rem;
+}
+.lesson-form__view-controls button:hover:not([aria-pressed="true"]) {
+  background: #006494;
+  color: #fff;
+}
