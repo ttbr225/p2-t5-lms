@@ -7,6 +7,7 @@ import { Link } from "react-router";
 import RadioButton from "../components/RadioButton";
 import type { RegisterForm, RegisterErrors } from "../interfaces/Auth";
 import { register } from "../api/authService";
+import { useNavigate } from "react-router";
 
 function Register() {
     const [email, setEmail] = useState('');
@@ -20,6 +21,8 @@ function Register() {
     const choices = ["Student", "Teacher"];
     const [errors, setErrors] = useState<Partial<RegisterErrors>>({});
 
+    const navigate = useNavigate();
+
     async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>): Promise<void> {
         e.preventDefault();
         
@@ -30,13 +33,13 @@ function Register() {
             email: email,
             firstName: firstName,
             lastName: lastName,
-            role: role.toLocaleLowerCase(),
+            role: role.toUpperCase(),
             password: password,
         } as RegisterForm;
 
         try {
             const response = await register(user);
-            console.log(response.data)
+            navigate("/login");
         } catch (e) {
             console.log(e);
         }
