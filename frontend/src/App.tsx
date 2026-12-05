@@ -16,7 +16,7 @@ import {
 } from "./features/curriculum/CurriculumPages";
 import LessonListPage from "./pages/LessonListPage";
 import NotifcationsPage from "./pages/NotificationsPage";
-import ReviewGrid from "./components/Reviews/ReviewGrid";
+// import ReviewGrid from "./components/Reviews/ReviewGrid";
 import WriteReview from "./components/Reviews/Write_Review";
 import Login from "./pages/Login.tsx";
 import Register from "./pages/Register.tsx";
@@ -44,21 +44,7 @@ function App() {
           path="curriculum/:curriculumId"
           element={<CurriculumDetailPage />}
         />
-        <Route
-          path="review_test"
-          element={
-            <>
-              <ReviewGrid />
-              <br />
-              <WriteReview
-                classId={1}
-                className="Full Stack Web Development"
-                instructorName="Dr. Sarah Chen"
-                onSubmit={() => {}}
-              />
-            </>
-          }
-        />
+        <Route path="WriteReview" element={<WriteReview userId={990002} classId={991002} className={"Review Endpoint Same-Category Class"}/>} />
       </Route>
 
       <Route path="/student/dashboard" element={<DashboardPage />}>
