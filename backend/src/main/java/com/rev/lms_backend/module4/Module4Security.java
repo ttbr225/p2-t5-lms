@@ -46,11 +46,4 @@ class Module4Security {
             .build();
     }
 
-    @Bean
-    SecurityFilterChain otherRoutes(HttpSecurity http) throws Exception {
-        return http.authorizeHttpRequests(rules -> rules.anyRequest().authenticated())
-            .formLogin(Customizer.withDefaults())
-            .httpBasic(Customizer.withDefaults())
-            .build();
-    }
 }
