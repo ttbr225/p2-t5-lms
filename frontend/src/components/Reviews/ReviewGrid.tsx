@@ -1,79 +1,192 @@
+import { useEffect, useRef, useState } from "react";
+import { getReviewsByClassId } from "../../api/ReviewAPIService";
 import Review from "./Review";
 import type { ReviewData } from "./Review";
 
-const reviews: ReviewData[] = [
-    {
-        userId: 100,
-        classId: 1,
-        className: "Full Stack Web Development",
-        instructorName: "Dr. Sarah Chen",
-        rating: 5,
-        teacherScore: 5,
-        contentScore: 4,
-        pacingScore: 3,
-        reviewText:
-            "Excellent instructor. The assignments reinforced the material well.",
-        likes: 12,
-        dislikes: 1,
-        reviewerName: "John Doe",
-        createdAt: "2026-11-01",
-        modifiedAt: "2026-11-01",
-        userReaction: null,
-    },
-    {
-        userId: 101,
-        classId: 2,
-        className: "Data Structures",
-        instructorName: "Prof. James Wilson",
-        rating: 4,
-        teacherScore: 4,
-        contentScore: 5,
-        pacingScore: 4,
-        reviewText: "Very informative and well organized.",
-        likes: 8,
-        dislikes: 0,
-        reviewerName: "Jane Smith",
-        createdAt: "2026-11-05",
-        modifiedAt: "2026-11-05",
-        userReaction: null,
-    },
-    {
-        userId: 102,
-        classId: 3,
-        className: "Database Systems",
-        instructorName: "Dr. Michael Brown",
-        rating: 3,
-        teacherScore: 3,
-        contentScore: 4,
-        pacingScore: 2,
-        reviewText: "Good content but lectures moved a bit too quickly.",
-        likes: 5,
-        dislikes: 2,
-        reviewerName: "Alex Johnson",
-        createdAt: "2026-11-07",
-        modifiedAt: "2026-11-07",
-        userReaction: null,
-    },
-];
+const MAX_REVIEWS_PER_PAGE = 3;
+const REVIEW_CARD_MIN_WIDTH = 350;
+const REVIEW_GRID_GAP = 20;
 
-function ReviewGrid() {
+function ReviewGrid({ classId }: { classId: number }) {
+    const [loadResult, setLoadResult] = useState<{
+        classId: number;
+        reviews: ReviewData[];
+        error?: string;
+    } | null>(null);
+    const [page, setPage] = useState(1);
+    const [reviewsPerPage, setReviewsPerPage] = useState(MAX_REVIEWS_PER_PAGE);
+    const reviewsPerPageRef = useRef(MAX_REVIEWS_PER_PAGE);
+    const reviewGridRef = useRef<HTMLDivElement>(null);
+    const loading = loadResult?.classId !== classId;
+    const reviews = loading ? [] : loadResult.reviews;
+    const error = loading ? null : loadResult.error ?? null;
+
+    useEffect(() => {
+        let active = true;
+
+        getReviewsByClassId(classId)
+            .then((reviews) => {
+                if (active) {
+                    setLoadResult({ classId, reviews });
+                    setPage(1);
+                }
+            })
+            .catch((failure: unknown) => {
+                if (active) {
+                    setLoadResult({
+                        classId,
+                        reviews: [],
+                        error:
+                            failure instanceof Error
+                                ? failure.message
+                                : "Could not load reviews.",
+                    });
+                    setPage(1);
+                }
+            })
+
+        return () => {
+            active = false;
+        };
+    }, [classId]);
+
+    useEffect(() => {
+        const grid = reviewGridRef.current;
+        if (!grid || loading || reviews.length === 0) return;
+
+        const updatePageCapacity = () => {
+            const firstReview = grid.firstElementChild;
+            const reviewWidth =
+                firstReview instanceof HTMLElement
+                    ? firstReview.getBoundingClientRect().width
+                    : REVIEW_CARD_MIN_WIDTH;
+            const columns = Math.max(
+                1,
+                Math.min(
+                    MAX_REVIEWS_PER_PAGE,
+                    Math.floor(
+                        (grid.clientWidth + REVIEW_GRID_GAP) /
+                            (reviewWidth + REVIEW_GRID_GAP)
+                    )
+                )
+            );
+
+            if (columns !== reviewsPerPageRef.current) {
+                reviewsPerPageRef.current = columns;
+                setReviewsPerPage(columns);
+                setPage(1);
+            }
+        };
+
+        const resizeObserver = new ResizeObserver(updatePageCapacity);
+        resizeObserver.observe(grid);
+        if (grid.firstElementChild) {
+            resizeObserver.observe(grid.firstElementChild);
+        }
+        return () => resizeObserver.disconnect();
+    }, [loading, reviews.length]);
+
+    if (loading) return <p>Loading reviews...</p>;
+    if (error) return <p role="alert">{error}</p>;
+    if (reviews.length === 0) return <p>No reviews for this class yet.</p>;
+
+    const sortedReviews = [...reviews].sort(
+        (a, b) =>
+            (b.likes - b.dislikes) - (a.likes - a.dislikes)
+    );
+    const totalPages = Math.ceil(reviews.length / reviewsPerPage);
+    const visibleReviews = sortedReviews.slice(
+        (page - 1) * reviewsPerPage,
+        page * reviewsPerPage
+    );
+    const pageButtonStyle = {
+        minWidth: "34px",
+        height: "34px",
+        padding: "0 8px",
+        border: "1px solid #ddd",
+        borderRadius: "6px",
+        backgroundColor: "white",
+        cursor: "pointer",
+    };
+
     return (
-        <div
-            style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(350px, 1fr))",
-                gap: "20px",
-                maxWidth: "1200px",
-                margin: "0 auto",
-                padding: "20px",
-            }}
-        >
-            {reviews.map((review) => (
-                <Review
-                    key={`${review.userId}-${review.classId}`}
-                    initialReview={review}
-                />
-            ))}
+        <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "20px" }}>
+            <div
+                ref={reviewGridRef}
+                style={{
+                    display: "grid",
+                    gridTemplateColumns: `repeat(auto-fit, minmax(${REVIEW_CARD_MIN_WIDTH}px, 1fr))`,
+                    gap: `${REVIEW_GRID_GAP}px`,
+                }}
+            >
+                {visibleReviews.map((review) => (
+                    <Review
+                        key={`${review.userId}-${review.classId}`}
+                        initialReview={review}
+                    />
+                ))}
+            </div>
+            {totalPages > 1 && (
+                <nav
+                    aria-label="Review pages"
+                    style={{
+                        display: "flex",
+                        justifyContent: "flex-end",
+                        alignItems: "center",
+                        gap: "4px",
+                        marginTop: "8px",
+                    }}
+                >
+                    <button
+                        type="button"
+                        aria-label="Previous page"
+                        disabled={page === 1}
+                        onClick={() => setPage((current) => current - 1)}
+                        style={{
+                            ...pageButtonStyle,
+                            opacity: page === 1 ? 0.4 : 1,
+                        }}
+                    >
+                        &larr;
+                    </button>
+                    {Array.from(
+                        { length: totalPages },
+                        (_, index) => index + 1
+                    ).map((pageNumber) => (
+                        <button
+                            key={pageNumber}
+                            type="button"
+                            aria-label={`Page ${pageNumber}`}
+                            aria-current={pageNumber === page ? "page" : undefined}
+                            disabled={pageNumber === page}
+                            onClick={() => setPage(pageNumber)}
+                            style={{
+                                ...pageButtonStyle,
+                                backgroundColor:
+                                    pageNumber === page ? "#2563eb" : "white",
+                                borderColor:
+                                    pageNumber === page ? "#2563eb" : "#ddd",
+                                color: pageNumber === page ? "white" : "#374151",
+                                fontWeight: pageNumber === page ? 600 : 400,
+                            }}
+                        >
+                            {pageNumber}
+                        </button>
+                    ))}
+                    <button
+                        type="button"
+                        aria-label="Next page"
+                        disabled={page === totalPages}
+                        onClick={() => setPage((current) => current + 1)}
+                        style={{
+                            ...pageButtonStyle,
+                            opacity: page === totalPages ? 0.4 : 1,
+                        }}
+                    >
+                        &rarr;
+                    </button>
+                </nav>
+            )}
         </div>
     );
 }
