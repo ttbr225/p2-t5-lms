@@ -1,4 +1,8 @@
 import { useState } from "react";
+import {
+    putReviewReaction,
+    type ReviewReaction,
+} from "../../api/ReviewAPIService";
 
 export interface ReviewData {
     userId: number;
@@ -22,7 +26,7 @@ export interface ReviewData {
     createdAt: string;
     modifiedAt: string;
 
-    userReaction?: "LIKE" | "DISLIKE" | null;
+    userReaction?: ReviewReaction;
 }
 
 interface ReviewProps {
@@ -50,59 +54,37 @@ const defaultReview: ReviewData = {
 
 function Review({ initialReview = defaultReview }: ReviewProps) {
     const [review, setReview] = useState<ReviewData>(initialReview);
+    const [updatingReaction, setUpdatingReaction] = useState(false);
+    const [reactionError, setReactionError] = useState<string | null>(null);
 
-    function handleLike() {
-        setReview((current) => {
-            if (current.userReaction === "LIKE") {
-                return {
-                    ...current,
-                    likes: current.likes - 1,
-                    userReaction: null,
-                };
-            }
+    async function updateReaction(reaction: "LIKE" | "DISLIKE") {
+        const previousReaction = review.userReaction ?? null;
+        const nextReaction: ReviewReaction =
+            previousReaction === reaction ? null : reaction;
 
-            if (current.userReaction === "DISLIKE") {
-                return {
-                    ...current,
-                    likes: current.likes + 1,
-                    dislikes: current.dislikes - 1,
-                    userReaction: "LIKE",
-                };
-            }
-
-            return {
+        setUpdatingReaction(true);
+        setReactionError(null);
+        try {
+            const counts = await putReviewReaction(
+                review.userId,
+                review.classId,
+                previousReaction,
+                nextReaction
+            );
+            setReview((current) => ({
                 ...current,
-                likes: current.likes + 1,
-                userReaction: "LIKE",
-            };
-        });
-    }
-
-    function handleDislike() {
-        setReview((current) => {
-            if (current.userReaction === "DISLIKE") {
-                return {
-                    ...current,
-                    dislikes: current.dislikes - 1,
-                    userReaction: null,
-                };
-            }
-
-            if (current.userReaction === "LIKE") {
-                return {
-                    ...current,
-                    likes: current.likes - 1,
-                    dislikes: current.dislikes + 1,
-                    userReaction: "DISLIKE",
-                };
-            }
-
-            return {
-                ...current,
-                dislikes: current.dislikes + 1,
-                userReaction: "DISLIKE",
-            };
-        });
+                ...counts,
+                userReaction: nextReaction,
+            }));
+        } catch (failure: unknown) {
+            setReactionError(
+                failure instanceof Error
+                    ? failure.message
+                    : "Could not update your reaction."
+            );
+        } finally {
+            setUpdatingReaction(false);
+        }
     }
 
     function renderStars(rating:number){
@@ -175,7 +157,8 @@ function Review({ initialReview = defaultReview }: ReviewProps) {
                     }}
                 >
                     <button
-                        onClick={handleLike}
+                        onClick={() => void updateReaction("LIKE")}
+                        disabled={updatingReaction}
                         style={{
                             backgroundColor:
                                 review.userReaction === "LIKE"
@@ -195,7 +178,8 @@ function Review({ initialReview = defaultReview }: ReviewProps) {
                     </button>
 
                     <button
-                        onClick={handleDislike}
+                        onClick={() => void updateReaction("DISLIKE")}
+                        disabled={updatingReaction}
                         style={{
                             backgroundColor:
                                 review.userReaction === "DISLIKE"
@@ -214,6 +198,7 @@ function Review({ initialReview = defaultReview }: ReviewProps) {
                         👎 {review.dislikes}
                     </button>
                 </div>
+                {reactionError && <p role="alert">{reactionError}</p>}
             </article>
         </div>
     );

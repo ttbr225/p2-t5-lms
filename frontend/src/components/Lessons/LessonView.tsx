@@ -3,17 +3,16 @@
 import {
   LuBookOpen,
   LuCheck,
-  LuCode,
   LuLightbulb,
   LuPencil,
   LuTarget,
 } from "react-icons/lu";
-import type { Lesson } from "../../interfaces/Lesson";
-import CollapsibleLessonSection from "./CollapsibleLessonSection";
+import type { Lesson } from "../../interfaces/Lessons/Lesson";
 import LessonReadingSection from "./LessonReadingSection";
-import LessonContentRenderer from "./LessonContentRenderer";
 import LessonVideoSection from "./LessonVideoSection";
-import LessonCodeBlock from "./LessonCodeBlock";
+import { hasLessonContent } from "../../utils/Lessons/hasLessonContent";
+import LessonImplementationSection from "./LessonImplementationSection";
+import LessonPracticeQuestionsSection from "./LessonPracticeQuestionsSection";
 import "../../styles/Lessons/LessonPage.css";
 
 /** The lesson supplied by the page or, later, an API response. */
@@ -74,16 +73,7 @@ export default function LessonView({ lesson }: LessonViewProps) {
             content={lesson.realWorldExample}
           />
 
-          {lesson.implementation && (
-            <CollapsibleLessonSection title="Implementation" icon={<LuCode />}>
-              <div className="lesson-implementation-intro">
-                <LessonContentRenderer
-                  content={lesson.implementation.description}
-                />
-              </div>
-              <LessonCodeBlock code={lesson.implementation.code} />
-            </CollapsibleLessonSection>
-          )}
+          <LessonImplementationSection implementation={lesson.implementation} />
 
           <LessonReadingSection
             title="Practice activity"
@@ -91,15 +81,16 @@ export default function LessonView({ lesson }: LessonViewProps) {
             content={lesson.practiceActivity}
           />
 
-          {lesson.practiceActivity?.trim() &&
-            lesson.practiceSolution?.trim() && (
-              <CollapsibleLessonSection
-                title="Practice solution"
-                icon={<LuCheck />}
-              >
-                <LessonCodeBlock code={lesson.practiceSolution} />
-              </CollapsibleLessonSection>
-            )}
+          {hasLessonContent(lesson.practiceActivity) && (
+            <LessonReadingSection
+              title="Practice solution"
+              icon={<LuCheck />}
+              content={lesson.practiceSolution}
+            />
+          )}
+          <LessonPracticeQuestionsSection
+            questions={lesson.practiceQuestions}
+          />
         </div>
       </div>
     </article>

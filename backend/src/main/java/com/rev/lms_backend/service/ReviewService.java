@@ -4,9 +4,11 @@ import com.rev.lms_backend.model.*;
 import com.rev.lms_backend.repository.*;
 import org.springframework.stereotype.Service;
 import com.rev.lms_backend.dto.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class ReviewService {
@@ -67,14 +69,81 @@ public class ReviewService {
             .toList();
     }
 
-    public Review createReview(Review review) {
-        // TODO
-        return null;
+    public Review getReviewByStudentIdAndClassId(Integer studentId, Integer classId) {
+        ReviewId reviewId = new ReviewId(studentId, classId);
+        return reviewRepository.findById(reviewId).orElse(null);
     }
 
-    public Review updateReview(Integer id, Review review) {
-        // TODO
-        return null;
+    public Review createReview(Review review) {
+        if (!classRepository.existsById(review.getClassId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Class not found");
+        }
+
+        if (!usersRepository.existsById(review.getUserId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
+        }
+
+        ReviewId reviewId = new ReviewId(review.getUserId(), review.getClassId());
+        if (reviewRepository.existsById(reviewId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Review already exists for this user and class");
+        }
+
+        review.setLikes(0);
+        review.setDislikes(0);
+        review.setCreatedAt(LocalDate.now());
+        review.setModifiedAt(null);
+        return reviewRepository.save(review);
+    }
+
+    public Review updateReview(Integer userId, Integer classId, Review review) {
+        ReviewId reviewId = new ReviewId(userId, classId);
+        Review existingReview = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found"));
+
+        existingReview.setRating(review.getRating());
+        existingReview.setTeacherScore(review.getTeacherScore());
+        existingReview.setContentScore(review.getContentScore());
+        existingReview.setPacingScore(review.getPacingScore());
+        existingReview.setReviewText(review.getReviewText());
+        existingReview.setModifiedAt(LocalDate.now());
+
+        return reviewRepository.save(existingReview);
+    }
+
+    public Review updateReviewReaction(
+            Integer userId,
+            Integer classId,
+            String previousReaction,
+            String reaction) {
+        if (!isValidReaction(previousReaction) || !isValidReaction(reaction)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reaction must be LIKE, DISLIKE, or null");
+        }
+
+        ReviewId reviewId = new ReviewId(userId, classId);
+        Review existingReview = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found"));
+
+        if ("LIKE".equals(previousReaction)) {
+            existingReview.setLikes(existingReview.getLikes() - 1);
+        } else if ("DISLIKE".equals(previousReaction)) {
+            existingReview.setDislikes(existingReview.getDislikes() - 1);
+        }
+
+        if ("LIKE".equals(reaction)) {
+            existingReview.setLikes(existingReview.getLikes() + 1);
+        } else if ("DISLIKE".equals(reaction)) {
+            existingReview.setDislikes(existingReview.getDislikes() + 1);
+        }
+
+        if (existingReview.getLikes() < 0 || existingReview.getDislikes() < 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Review reaction counts are inconsistent");
+        }
+
+        return reviewRepository.save(existingReview);
+    }
+
+    private boolean isValidReaction(String reaction) {
+        return reaction == null || "LIKE".equals(reaction) || "DISLIKE".equals(reaction);
     }
 
     public void deleteReview(Integer id) {
