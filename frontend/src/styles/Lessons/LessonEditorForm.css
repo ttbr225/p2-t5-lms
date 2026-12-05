@@ -1,0 +1,191 @@
+/* The full lesson authoring page contains smaller, rounded rich text editors. */
+.lesson-author-page .learning-container {
+  max-width: 1080px;
+}
+.lesson-form__view-controls {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid #9fc4d7;
+  border-radius: 8px;
+  background: #f2f8fc;
+  margin-bottom: 8px;
+}
+.lesson-form__view-controls button {
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #006494;
+  font-weight: 750;
+}
+.lesson-form__view-controls button[aria-pressed="true"] {
+  color: white;
+  background: #003554;
+}
+.lesson-form__basics {
+  padding: 24px;
+  border: 1px solid #afccd9;
+  border-top: 4px solid #0582ca;
+  margin-bottom: 28px;
+}
+.lesson-form__basics h2 {
+  color: #003554;
+  font-size: 1.3rem;
+  font-weight: 800;
+  margin-bottom: 18px;
+}
+.lesson-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 700;
+  color: #003554;
+}
+.lesson-form__field input,
+.lesson-form__field textarea,
+.lesson-form__objective input,
+.lesson-question-editor__choice > input:not([type="radio"]) {
+  background: #fff;
+  color: #051923;
+  border: 1px solid #8bb0c4;
+  border-radius: 5px;
+  padding: 10px 12px;
+  width: 100%;
+  min-width: 0;
+  font-weight: 400;
+}
+.lesson-form__field textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+.lesson-form__objectives {
+  border: 0;
+  padding: 0;
+  margin-top: 24px;
+}
+.lesson-form__objectives legend {
+  color: #003554;
+  font-weight: 750;
+  margin-bottom: 8px;
+}
+.lesson-form__objective {
+  display: flex;
+  gap: 10px;
+  margin: 10px 0;
+  align-items: center;
+}
+.lesson-form__objective > input {
+  flex: 1;
+}
+.lesson-form__objective > button {
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+.lesson-form__section {
+  margin-bottom: 24px;
+}
+.lesson-form__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 750;
+  color: #003554;
+  padding: 8px 0;
+  margin-bottom: 7px;
+  cursor: pointer;
+}
+.lesson-form__toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: #006494;
+}
+.lesson-form .lesson-accordion {
+  border: 1px solid #afccd9;
+  margin: 0;
+}
+.lesson-form .lesson-accordion__body {
+  background: #fff;
+}
+.lesson-form__save {
+  border-top: 2px solid #a8ccdf;
+  margin-top: 32px;
+  padding-top: 20px;
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  align-items: center;
+  color: #436373;
+  font-size: 0.9rem;
+}
+.lesson-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.lesson-form__preview {
+  border-top: 1px solid #bfd9e5;
+  margin-top: 18px;
+}
+.lesson-form__preview .lesson-layout {
+  max-width: 100%;
+  padding-left: 0;
+  padding-right: 0;
+}
+.lesson-question-editor {
+  border: 1px solid #b3d3e3;
+  padding: 18px;
+  border-radius: 8px;
+  margin-bottom: 24px;
+  min-width: 0;
+}
+.lesson-question-editor legend {
+  padding: 0 8px;
+  color: #006494;
+  font-weight: 800;
+}
+.lesson-question-editor p {
+  color: #496778;
+  margin: 12px 0;
+  font-size: 0.9rem;
+}
+.lesson-question-editor__choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.lesson-question-editor__choice > input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: #006494;
+}
+.lesson-question-editor .lesson-form__actions {
+  margin-top: 16px;
+}
+@media (max-width: 650px) {
+  .lesson-form__basics {
+    padding: 18px;
+  }
+  .lesson-form__objective {
+    flex-wrap: wrap;
+  }
+  .lesson-form__objective input {
+    flex-basis: 100%;
+  }
+  .lesson-form__save {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lesson-form__save .lesson-form__actions {
+    justify-content: flex-end;
+  }
+  .lesson-question-editor {
+    padding: 12px;
+  }
+  .lesson-question-editor__choice {
+    gap: 7px;
+  }
+}

@@ -22,6 +22,10 @@ import Login from "./pages/Login.tsx";
 import Register from "./pages/Register.tsx";
 import LessonPreviewPage from "./pages/Lessons/Temp_LessonPreviewPage.tsx";
 import Temp_LessonEditorPage from "./pages/Lessons/Temp_LessonEditorPage";
+import CourseModulesPage from "./pages/Modules/CourseModulesPage";
+import ModuleDemoPage from "./pages/Modules/ModuleDemoPage";
+import LessonEditorPage from "./pages/Lessons/LessonEditorPage";
+import SavedLessonPage from "./pages/Lessons/SavedLessonPage";
 
 /** Connects each URL to its page and groups dashboard child routes. */
 function App() {
@@ -86,6 +90,27 @@ function App() {
 
       <Route path="/lesson-preview" element={<LessonPreviewPage />} />
       <Route path="/lesson-editor-demo" element={<Temp_LessonEditorPage />} />
+      <Route path="/module3-demo" element={<ModuleDemoPage />} />
+      {(["student", "teacher", "admin"] as const).map((role) => (
+        <Route key={role}>
+          <Route
+            path={`/${role}/courses/:courseId/modules`}
+            element={<CourseModulesPage role={role} />}
+          />
+          <Route
+            path={`/${role}/courses/:courseId/modules/:moduleId/lessons/new`}
+            element={<LessonEditorPage role={role} />}
+          />
+          <Route
+            path={`/${role}/courses/:courseId/modules/:moduleId/lessons/:lessonId/edit`}
+            element={<LessonEditorPage role={role} />}
+          />
+          <Route
+            path={`/${role}/courses/:courseId/lessons/:lessonId`}
+            element={<SavedLessonPage role={role} />}
+          />
+        </Route>
+      ))}
     </Routes>
   );
 }
