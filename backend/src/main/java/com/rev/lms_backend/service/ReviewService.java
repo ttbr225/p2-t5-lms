@@ -4,9 +4,11 @@ import com.rev.lms_backend.model.*;
 import com.rev.lms_backend.repository.*;
 import org.springframework.stereotype.Service;
 import com.rev.lms_backend.dto.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class ReviewService {
@@ -67,14 +69,45 @@ public class ReviewService {
             .toList();
     }
 
-    public Review createReview(Review review) {
-        // TODO
-        return null;
+    public Review getReviewByStudentIdAndClassId(Integer studentId, Integer classId) {
+        ReviewId reviewId = new ReviewId(studentId, classId);
+        return reviewRepository.findById(reviewId).orElse(null);
     }
 
-    public Review updateReview(Integer id, Review review) {
-        // TODO
-        return null;
+    public Review createReview(Review review) {
+        if (!classRepository.existsById(review.getClassId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Class not found");
+        }
+
+        if (!usersRepository.existsById(review.getUserId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
+        }
+
+        ReviewId reviewId = new ReviewId(review.getUserId(), review.getClassId());
+        if (reviewRepository.existsById(reviewId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Review already exists for this user and class");
+        }
+
+        review.setLikes(0);
+        review.setDislikes(0);
+        review.setCreatedAt(LocalDate.now());
+        review.setModifiedAt(null);
+        return reviewRepository.save(review);
+    }
+
+    public Review updateReview(Integer userId, Integer classId, Review review) {
+        ReviewId reviewId = new ReviewId(userId, classId);
+        Review existingReview = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found"));
+
+        existingReview.setRating(review.getRating());
+        existingReview.setTeacherScore(review.getTeacherScore());
+        existingReview.setContentScore(review.getContentScore());
+        existingReview.setPacingScore(review.getPacingScore());
+        existingReview.setReviewText(review.getReviewText());
+        existingReview.setModifiedAt(LocalDate.now());
+
+        return reviewRepository.save(existingReview);
     }
 
     public void deleteReview(Integer id) {
