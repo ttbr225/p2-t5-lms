@@ -11,6 +11,8 @@ export interface ReviewSubmission {
     reviewText: string;
 }
 
+export type ReviewReaction = "LIKE" | "DISLIKE" | null;
+
 export async function getReviewsByClassId(
     classId: number
 ): Promise<ReviewData[]> {
@@ -41,4 +43,17 @@ export async function putReview(
         `/api/reviews/${review.userId}/${review.classId}`,
         review
     );
+}
+
+export async function putReviewReaction(
+    userId: number,
+    classId: number,
+    previousReaction: ReviewReaction,
+    reaction: ReviewReaction
+): Promise<{ likes: number; dislikes: number }> {
+    const response = await api.put<{ likes: number; dislikes: number }>(
+        `/api/reviews/reaction/${userId}/${classId}`,
+        { previousReaction, reaction }
+    );
+    return response.data;
 }
