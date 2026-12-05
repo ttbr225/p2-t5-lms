@@ -38,6 +38,7 @@ class Module4Security {
         return http.securityMatcher("/api/courses", "/api/v1/module4/**", "/api/v1/assessments/*/attempts")
             .authorizeHttpRequests(rules -> rules
                 .requestMatchers(HttpMethod.GET, "/api/courses").permitAll()
+                .requestMatchers("/api/v1/module4/teacher/**").hasRole("TEACHER")
                 .anyRequest().hasRole("STUDENT"))
             // Mutations accept application/json only and the API exposes no cross-origin writes.
             .csrf(csrf -> csrf.disable())

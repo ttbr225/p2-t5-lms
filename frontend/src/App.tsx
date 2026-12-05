@@ -1,3 +1,4 @@
+import { TeacherAssignmentRoster, TeacherAssignmentsPage } from './features/module4/TeacherAssignmentsPage';
 /** @file Defines application routes, including temporary lesson preview pages. */
 
 import { Route, Routes } from "react-router";
@@ -50,8 +51,10 @@ function App() {
       <Route path="/student/dashboard" element={<DashboardPage />}>
         <Route index element={<CourseManager role="student" />} />
       </Route>
-      <Route path="/teacher/dashboard" element={<DashboardPage />}>
+      <Route path="/teacher/dashboard" element={<DashboardPage teacher />}>
         <Route index element={<CourseManager role="teacher" />} />
+        <Route path="assignments" element={<TeacherAssignmentsPage />} />
+        <Route path="assignments/:assignmentId" element={<TeacherAssignmentRoster />} />
       </Route>
       <Route path="/admin/dashboard" element={<DashboardPage />}>
         <Route index element={<CourseManager role="admin" />} />
