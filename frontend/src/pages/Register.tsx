@@ -110,7 +110,7 @@ function Register() {
                     <p className="text-sm text-center text-[#003554]">
                         Already have an account? <Link className="text-blue-600 underline" to="/Login">Login</Link>
                     </p>
-                    <Button label="Register" type="submit" disabled={!canSubmit()} />
+                    <Button label="Register" type="submit" disabled={!canSubmit()} className="text-white border-2 bg-[#006494] rounded-xl py-2 p-3 enabled:hover:bg-white enabled:hover:text-[#00A6FB] enabled:hover:border-2 enabled:hover:cursor-pointer disabled:bg-gray-500 disabled:hover:cursor-not-allowed" />
                 </div>
             </form>
         </div>

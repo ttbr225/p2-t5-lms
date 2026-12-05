@@ -3,13 +3,15 @@ import Input from "../components/Input";
 import Button from "../components/Button";
 import Logo from "../assets/LMS-2.png";
 import { Link, useNavigate } from "react-router";
-import { login } from "../api/authService";
+import { getCurrentUser, login } from "../api/authService";
+import { useAuth } from "../hooks/useAuth";
 
 function Login() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    let error = "";
+    const [error, setError] = useState('');
     const navigate = useNavigate();
+    const authContext = useAuth();
 
     function canSubmit(): boolean | undefined {
         if(!email.trim() || !password.trim()) {
@@ -23,13 +25,15 @@ function Login() {
         e.preventDefault();
 
         try {
-            await login({
-                email,
-                password
-            });
+            await login({ email, password });
 
+            const user = await getCurrentUser();
+
+            authContext.setUser(user.data);
             navigate("/dashboard");
+
         } catch (error) {
+            setError("Incorrect username or password. Please try again.");
             console.error("Login failed", error);
         }
     }
@@ -51,8 +55,8 @@ function Login() {
                     <Input label="Email" value={email} onChange={setEmail} type="email" />
                     <Input label="Password" value={password} onChange={setPassword} type="password" />
                     <p className="text-sm text-center mb-5 text-[#003554]">Don't have an account? <Link className="text-blue-600 underline" to="/Register">Register</Link></p>
-                    <p className="text-xs bg-red-500">{error}</p>
-                    <Button label="Login" type="submit" disabled={!canSubmit()} />
+                    <p className="text-xs text-red-500">{error}</p>
+                    <Button label="Login" type="submit" disabled={!canSubmit()} className="text-white border-2 bg-[#006494] rounded-xl py-2 p-3 enabled:hover:bg-white enabled:hover:text-[#00A6FB] enabled:hover:border-2 enabled:hover:cursor-pointer disabled:bg-gray-500 disabled:hover:cursor-not-allowed" />
                 </div>
             </form>
         </div>

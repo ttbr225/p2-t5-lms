@@ -10,6 +10,10 @@ export const login = async (data: Partial<User>) => {
     return api.post("auth/login", data);
 }
 
+export const getCurrentUser = async () => {
+    return api.get<User>("auth/me");
+}
+
 export const logout = async () => {
-    api.post("auth/logout");
+    return api.post("auth/logout");
 }
