@@ -82,6 +82,29 @@ class ReviewServiceTest {
     }
 
     @Test
+    void getReviewByStudentIdAndClassIdReturnsMatchingReview() {
+        Review review = new Review();
+        review.setUserId(7);
+        review.setClassId(12);
+        when(reviewRepository.findById(new ReviewId(7, 12)))
+                .thenReturn(java.util.Optional.of(review));
+
+        Review result = reviewService.getReviewByStudentIdAndClassId(7, 12);
+
+        assertEquals(review, result);
+    }
+
+    @Test
+    void getReviewByStudentIdAndClassIdReturnsNullWhenMissing() {
+        when(reviewRepository.findById(new ReviewId(7, 12)))
+                .thenReturn(java.util.Optional.empty());
+
+        Review result = reviewService.getReviewByStudentIdAndClassId(7, 12);
+
+        assertNull(result);
+    }
+
+    @Test
     void updateReviewUpdatesReviewFieldsAndModifiedDate() {
         LocalDate createdAt = LocalDate.of(2020, 1, 1);
         Review existingReview = new Review();

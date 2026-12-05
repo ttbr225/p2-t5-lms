@@ -27,6 +27,13 @@ public class ReviewController {
         return reviewService.getReviewsForClass(classId);
     }
 
+    @GetMapping("/{studentId}/{classId}")
+    public Review getReviewByStudentIdAndClassId(
+            @PathVariable Integer studentId,
+            @PathVariable Integer classId) {
+        return reviewService.getReviewByStudentIdAndClassId(studentId, classId);
+    }
+
     @PostMapping
     public ResponseEntity<Review> createReview(@Valid @RequestBody Review review) {
         Review createdReview = reviewService.createReview(review);

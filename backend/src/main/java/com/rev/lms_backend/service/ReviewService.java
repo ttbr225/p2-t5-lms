@@ -69,6 +69,11 @@ public class ReviewService {
             .toList();
     }
 
+    public Review getReviewByStudentIdAndClassId(Integer studentId, Integer classId) {
+        ReviewId reviewId = new ReviewId(studentId, classId);
+        return reviewRepository.findById(reviewId).orElse(null);
+    }
+
     public Review createReview(Review review) {
         if (!classRepository.existsById(review.getClassId())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Class not found");
