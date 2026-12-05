@@ -4,6 +4,7 @@
  */
 
 import type { LessonContent } from "./LessonContent";
+import type { CourseModuleId } from "../Modules/CourseModule";
 import type { LessonPracticeQuestion } from "./LessonPracticeQuestion";
 
 /** Required lesson content and optional learning material. */
@@ -11,7 +12,7 @@ export type Lesson = {
   /** Lesson document ID, also used by its module's ordered content references. */
   id: string;
   /** The containing course module; its courseId identifies the course. */
-  moduleId: number;
+  moduleId: CourseModuleId;
   name: string;
   learningObjectives: string[];
   description: LessonContent;
