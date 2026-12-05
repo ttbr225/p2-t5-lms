@@ -1,3 +1,4 @@
+import { TeacherAssignmentRoster, TeacherAssignmentsPage } from './features/module4/TeacherAssignmentsPage';
 /** @file Defines application routes, including temporary lesson preview pages. */
 
 import { Route, Routes } from "react-router";
@@ -16,7 +17,7 @@ import {
 } from "./features/curriculum/CurriculumPages";
 import LessonListPage from "./pages/LessonListPage";
 import NotifcationsPage from "./pages/NotificationsPage";
-// import ReviewGrid from "./components/Reviews/ReviewGrid";
+import ReviewGrid from "./components/Reviews/ReviewGrid";
 import WriteReview from "./components/Reviews/Write_Review";
 import Login from "./pages/Login.tsx";
 import Register from "./pages/Register.tsx";
@@ -42,14 +43,17 @@ function App() {
           path="curriculum/:curriculumId"
           element={<CurriculumDetailPage />}
         />
-        <Route path="WriteReview" element={<WriteReview userId={990002} classId={991002} className={"Review Endpoint Same-Category Class"}/>} />
+        <Route path="WriteReview" element={<><WriteReview userId={990003} classId={991002} className={"Review Endpoint Same-Category Class"}/>
+          <br/> <ReviewGrid classId={991002}/></>} />
       </Route>
 
       <Route path="/student/dashboard" element={<DashboardPage />}>
         <Route index element={<CourseManager role="student" />} />
       </Route>
-      <Route path="/teacher/dashboard" element={<DashboardPage />}>
+      <Route path="/teacher/dashboard" element={<DashboardPage teacher />}>
         <Route index element={<CourseManager role="teacher" />} />
+        <Route path="assignments" element={<TeacherAssignmentsPage />} />
+        <Route path="assignments/:assignmentId" element={<TeacherAssignmentRoster />} />
       </Route>
       <Route path="/admin/dashboard" element={<DashboardPage />}>
         <Route index element={<CourseManager role="admin" />} />

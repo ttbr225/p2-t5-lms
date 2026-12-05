@@ -155,4 +155,50 @@ class ReviewServiceTest {
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
         verify(reviewRepository, never()).save(any(Review.class));
     }
+
+    @Test
+    void updateReviewReactionSwitchesFromLikeToDislike() {
+        Review existingReview = new Review();
+        existingReview.setUserId(7);
+        existingReview.setClassId(12);
+        existingReview.setLikes(4);
+        existingReview.setDislikes(1);
+        when(reviewRepository.findById(new ReviewId(7, 12)))
+                .thenReturn(java.util.Optional.of(existingReview));
+        when(reviewRepository.save(any(Review.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Review updatedReview = reviewService.updateReviewReaction(7, 12, "LIKE", "DISLIKE");
+
+        assertEquals(3, updatedReview.getLikes());
+        assertEquals(2, updatedReview.getDislikes());
+        verify(reviewRepository).save(existingReview);
+    }
+
+    @Test
+    void updateReviewReactionRejectsAnUnmatchedPreviousReaction() {
+        Review existingReview = new Review();
+        existingReview.setUserId(7);
+        existingReview.setClassId(12);
+        existingReview.setLikes(0);
+        existingReview.setDislikes(0);
+        when(reviewRepository.findById(new ReviewId(7, 12)))
+                .thenReturn(java.util.Optional.of(existingReview));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> reviewService.updateReviewReaction(7, 12, "LIKE", null));
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        verify(reviewRepository, never()).save(any(Review.class));
+    }
+
+    @Test
+    void updateReviewReactionRejectsInvalidReactionValues() {
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> reviewService.updateReviewReaction(7, 12, null, "HEART"));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        verify(reviewRepository, never()).findById(any(ReviewId.class));
+    }
 }

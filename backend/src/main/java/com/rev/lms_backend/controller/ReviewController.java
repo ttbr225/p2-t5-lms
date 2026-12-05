@@ -48,6 +48,18 @@ public class ReviewController {
         return reviewService.updateReview(userId, classId, review);
     }
 
+    @PutMapping("/reaction/{userId}/{classId}")
+    public Review updateReviewReaction(
+            @PathVariable Integer userId,
+            @PathVariable Integer classId,
+            @RequestBody ReviewReactionUpdate reactionUpdate) {
+        return reviewService.updateReviewReaction(
+                userId,
+                classId,
+                reactionUpdate.getPreviousReaction(),
+                reactionUpdate.getReaction());
+    }
+
     @DeleteMapping("/{id}")
     public String deleteReview(@PathVariable Integer id) {
         return "Delete review " + id;

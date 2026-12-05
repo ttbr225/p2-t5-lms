@@ -12,7 +12,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -26,15 +25,6 @@ public class SecurityConfig {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
 
-    private static final RequestMatcher REVIEW_WRITE_REQUESTS = request -> {
-        String method = request.getMethod();
-        String path = request.getServletPath();
-
-        return ("POST".equals(method) && "/api/reviews".equals(path))
-                || ("PUT".equals(method)
-                        && path.matches("/api/reviews/[^/]+/[^/]+"));
-    };
-
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -45,11 +35,14 @@ public class SecurityConfig {
             throws Exception {
 
         return http
-            .csrf(csrf -> csrf.ignoringRequestMatchers(REVIEW_WRITE_REQUESTS))
+            .csrf(csrf -> csrf.disable()) //temporarily during development
+
             .cors(Customizer.withDefaults())
+
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
+
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
                     "/api/auth/register",
@@ -57,10 +50,12 @@ public class SecurityConfig {
                 ).permitAll()
                 .anyRequest().authenticated()
             )
+
             .addFilterBefore(
                 jwtAuthenticationFilter,
                 UsernamePasswordAuthenticationFilter.class
             )
+
             .build();
     }
 

@@ -138,6 +138,42 @@ public class ReviewService {
         return reviewRepository.save(existingReview);
     }
 
+    public Review updateReviewReaction(
+            Integer userId,
+            Integer classId,
+            String previousReaction,
+            String reaction) {
+        if (!isValidReaction(previousReaction) || !isValidReaction(reaction)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reaction must be LIKE, DISLIKE, or null");
+        }
+
+        ReviewId reviewId = new ReviewId(userId, classId);
+        Review existingReview = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found"));
+
+        if ("LIKE".equals(previousReaction)) {
+            existingReview.setLikes(existingReview.getLikes() - 1);
+        } else if ("DISLIKE".equals(previousReaction)) {
+            existingReview.setDislikes(existingReview.getDislikes() - 1);
+        }
+
+        if ("LIKE".equals(reaction)) {
+            existingReview.setLikes(existingReview.getLikes() + 1);
+        } else if ("DISLIKE".equals(reaction)) {
+            existingReview.setDislikes(existingReview.getDislikes() + 1);
+        }
+
+        if (existingReview.getLikes() < 0 || existingReview.getDislikes() < 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Review reaction counts are inconsistent");
+        }
+
+        return reviewRepository.save(existingReview);
+    }
+
+    private boolean isValidReaction(String reaction) {
+        return reaction == null || "LIKE".equals(reaction) || "DISLIKE".equals(reaction);
+    }
+
     public void deleteReview(Integer id) {
         // TODO
     }
