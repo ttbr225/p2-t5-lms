@@ -3,25 +3,22 @@
  * This describes the frontend's data shape; it does not create a database.
  */
 
-import type { LessonCodeLanguage } from "./LessonCodeLanguage";
-import type { LessonPracticeQuestion } from './LessonPracticeQuestion';
+import type { LessonContent } from "./LessonContent";
+import type { LessonPracticeQuestion } from "./LessonPracticeQuestion";
 
 /** Required lesson content and optional learning material. */
 export type Lesson = {
+  /** Lesson document ID, also used by its module's ordered content references. */
+  id: string;
+  /** The containing course module; its courseId identifies the course. */
+  moduleId: number;
   name: string;
   learningObjectives: string[];
-  description: string;
+  description: LessonContent;
   videoUrl?: string;
-  realWorldExample?: string;
-  implementation?: {
-    description: string;
-    code: string;
-    /** Defaults to Java when omitted. */
-    language?: LessonCodeLanguage;
-  };
-  practiceActivity?: string;
-  practiceSolution?: string;
-  /** Language of the practice solution; defaults to Java. */
-  practiceSolutionLanguage?: LessonCodeLanguage;
+  realWorldExample?: LessonContent;
+  implementation?: LessonContent;
+  practiceActivity?: LessonContent;
+  practiceSolution?: LessonContent;
   practiceQuestions?: LessonPracticeQuestion[];
 };
