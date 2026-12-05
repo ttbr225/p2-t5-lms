@@ -1,61 +1,192 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getReviewsByClassId } from "../../api/ReviewAPIService";
 import Review from "./Review";
 import type { ReviewData } from "./Review";
 
+const MAX_REVIEWS_PER_PAGE = 3;
+const REVIEW_CARD_MIN_WIDTH = 350;
+const REVIEW_GRID_GAP = 20;
+
 function ReviewGrid({ classId }: { classId: number }) {
-    const [reviews, setReviews] = useState<ReviewData[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const [loadResult, setLoadResult] = useState<{
+        classId: number;
+        reviews: ReviewData[];
+        error?: string;
+    } | null>(null);
+    const [page, setPage] = useState(1);
+    const [reviewsPerPage, setReviewsPerPage] = useState(MAX_REVIEWS_PER_PAGE);
+    const reviewsPerPageRef = useRef(MAX_REVIEWS_PER_PAGE);
+    const reviewGridRef = useRef<HTMLDivElement>(null);
+    const loading = loadResult?.classId !== classId;
+    const reviews = loading ? [] : loadResult.reviews;
+    const error = loading ? null : loadResult.error ?? null;
 
     useEffect(() => {
         let active = true;
-        setLoading(true);
-        setError(null);
 
         getReviewsByClassId(classId)
             .then((reviews) => {
-                if (active) setReviews(reviews);
+                if (active) {
+                    setLoadResult({ classId, reviews });
+                    setPage(1);
+                }
             })
             .catch((failure: unknown) => {
                 if (active) {
-                    setError(
-                        failure instanceof Error
-                            ? failure.message
-                            : "Could not load reviews."
-                    );
+                    setLoadResult({
+                        classId,
+                        reviews: [],
+                        error:
+                            failure instanceof Error
+                                ? failure.message
+                                : "Could not load reviews.",
+                    });
+                    setPage(1);
                 }
             })
-            .finally(() => {
-                if (active) setLoading(false);
-            });
 
         return () => {
             active = false;
         };
     }, [classId]);
 
+    useEffect(() => {
+        const grid = reviewGridRef.current;
+        if (!grid || loading || reviews.length === 0) return;
+
+        const updatePageCapacity = () => {
+            const firstReview = grid.firstElementChild;
+            const reviewWidth =
+                firstReview instanceof HTMLElement
+                    ? firstReview.getBoundingClientRect().width
+                    : REVIEW_CARD_MIN_WIDTH;
+            const columns = Math.max(
+                1,
+                Math.min(
+                    MAX_REVIEWS_PER_PAGE,
+                    Math.floor(
+                        (grid.clientWidth + REVIEW_GRID_GAP) /
+                            (reviewWidth + REVIEW_GRID_GAP)
+                    )
+                )
+            );
+
+            if (columns !== reviewsPerPageRef.current) {
+                reviewsPerPageRef.current = columns;
+                setReviewsPerPage(columns);
+                setPage(1);
+            }
+        };
+
+        const resizeObserver = new ResizeObserver(updatePageCapacity);
+        resizeObserver.observe(grid);
+        if (grid.firstElementChild) {
+            resizeObserver.observe(grid.firstElementChild);
+        }
+        return () => resizeObserver.disconnect();
+    }, [loading, reviews.length]);
+
     if (loading) return <p>Loading reviews...</p>;
     if (error) return <p role="alert">{error}</p>;
     if (reviews.length === 0) return <p>No reviews for this class yet.</p>;
 
+    const sortedReviews = [...reviews].sort(
+        (a, b) =>
+            (b.likes - b.dislikes) - (a.likes - a.dislikes)
+    );
+    const totalPages = Math.ceil(reviews.length / reviewsPerPage);
+    const visibleReviews = sortedReviews.slice(
+        (page - 1) * reviewsPerPage,
+        page * reviewsPerPage
+    );
+    const pageButtonStyle = {
+        minWidth: "34px",
+        height: "34px",
+        padding: "0 8px",
+        border: "1px solid #ddd",
+        borderRadius: "6px",
+        backgroundColor: "white",
+        cursor: "pointer",
+    };
+
     return (
-        <div
-            style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(350px, 1fr))",
-                gap: "20px",
-                maxWidth: "1200px",
-                margin: "0 auto",
-                padding: "20px",
-            }}
-        >
-            {reviews.map((review) => (
-                <Review
-                    key={`${review.userId}-${review.classId}`}
-                    initialReview={review}
-                />
-            ))}
+        <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "20px" }}>
+            <div
+                ref={reviewGridRef}
+                style={{
+                    display: "grid",
+                    gridTemplateColumns: `repeat(auto-fit, minmax(${REVIEW_CARD_MIN_WIDTH}px, 1fr))`,
+                    gap: `${REVIEW_GRID_GAP}px`,
+                }}
+            >
+                {visibleReviews.map((review) => (
+                    <Review
+                        key={`${review.userId}-${review.classId}`}
+                        initialReview={review}
+                    />
+                ))}
+            </div>
+            {totalPages > 1 && (
+                <nav
+                    aria-label="Review pages"
+                    style={{
+                        display: "flex",
+                        justifyContent: "flex-end",
+                        alignItems: "center",
+                        gap: "4px",
+                        marginTop: "8px",
+                    }}
+                >
+                    <button
+                        type="button"
+                        aria-label="Previous page"
+                        disabled={page === 1}
+                        onClick={() => setPage((current) => current - 1)}
+                        style={{
+                            ...pageButtonStyle,
+                            opacity: page === 1 ? 0.4 : 1,
+                        }}
+                    >
+                        &larr;
+                    </button>
+                    {Array.from(
+                        { length: totalPages },
+                        (_, index) => index + 1
+                    ).map((pageNumber) => (
+                        <button
+                            key={pageNumber}
+                            type="button"
+                            aria-label={`Page ${pageNumber}`}
+                            aria-current={pageNumber === page ? "page" : undefined}
+                            disabled={pageNumber === page}
+                            onClick={() => setPage(pageNumber)}
+                            style={{
+                                ...pageButtonStyle,
+                                backgroundColor:
+                                    pageNumber === page ? "#2563eb" : "white",
+                                borderColor:
+                                    pageNumber === page ? "#2563eb" : "#ddd",
+                                color: pageNumber === page ? "white" : "#374151",
+                                fontWeight: pageNumber === page ? 600 : 400,
+                            }}
+                        >
+                            {pageNumber}
+                        </button>
+                    ))}
+                    <button
+                        type="button"
+                        aria-label="Next page"
+                        disabled={page === totalPages}
+                        onClick={() => setPage((current) => current + 1)}
+                        style={{
+                            ...pageButtonStyle,
+                            opacity: page === totalPages ? 0.4 : 1,
+                        }}
+                    >
+                        &rarr;
+                    </button>
+                </nav>
+            )}
         </div>
     );
 }

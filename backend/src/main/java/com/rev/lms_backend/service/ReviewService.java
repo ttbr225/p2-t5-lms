@@ -106,6 +106,8 @@ public class ReviewService {
         existingReview.setPacingScore(review.getPacingScore());
         existingReview.setReviewText(review.getReviewText());
         existingReview.setModifiedAt(LocalDate.now());
+        existingReview.setLikes(0);
+        existingReview.setDislikes(0);
 
         return reviewRepository.save(existingReview);
     }
