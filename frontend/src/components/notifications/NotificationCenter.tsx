@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { LuCheckCheck, LuTrash2 } from "react-icons/lu";
-import {
-  deleteNotification, getInbox, getSent, markAllRead, markRead
-} from '../../services/notificationService';
 import '../dashboards/Home.css';
 import CreateNotificationForm from './CreateNotificationForm';
 import NotificationItem from './NotificationItem';
 import './notifications.css';
+import {
+    deleteNotification, getInbox, getSent, markAllRead, markRead
+} from './notificationService';
 import { timeAgo, typeMeta } from "./notificationUtils";
 import type {
-  AppNotification, CourseOption, CurrentUser, NotificationType, SentNotification
+    AppNotification, CourseOption, CurrentUser, NotificationType, SentNotification
 } from './types';
 
 type Tab = 'inbox' | 'sent' | 'create';

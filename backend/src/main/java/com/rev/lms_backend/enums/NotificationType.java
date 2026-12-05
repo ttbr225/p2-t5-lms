@@ -2,7 +2,7 @@ package com.rev.lms_backend.enums;
 
 public enum NotificationType {
     ASSESSMENT_SCORE, 
-    ENROLMENT, 
+    ENROLLMENT, 
     ANNOUNCEMENT, 
     COURSE_UPDATE, 
     REMINDER

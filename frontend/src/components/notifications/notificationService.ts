@@ -1,7 +1,7 @@
+import { getAuthToken } from '../../currentUser';
 import type {
-    AppNotification, CreateNotificationInput, CurrentUser, SentNotification
-} from '../components/notifications/types';
-import { getAuthToken } from '../currentUser';
+  AppNotification, CreateNotificationInput, CurrentUser, SentNotification
+} from './types';
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 const BASE = '/api/v1/notifications';

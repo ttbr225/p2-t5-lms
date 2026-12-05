@@ -59,9 +59,10 @@ public class Notification {
         createdAt = Instant.now();
     }
 
-    public Notification(int id, String title, String message, NotificationType type, Audience audience, 
+    protected Notification() { }
+
+    public Notification(String title, String message, NotificationType type, Audience audience, 
                         Integer createdBy){
-        this.id = id;
         this.title = title;
         this.message = message;
         this.type = type;
@@ -97,8 +98,8 @@ public class Notification {
         return targetClassId;
     }
 
-    public Roles getTargetRole(){
-        return Roles.valueOf(targetRole);
+    public Roles getTargetRole() {
+        return targetRole == null ? null : Roles.valueOf(targetRole);
     }
 
     public Integer getCreatedBy(){

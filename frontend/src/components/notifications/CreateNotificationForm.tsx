@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { LuSend } from 'react-icons/lu';
-import { createNotification } from '../../services/notificationService';
+import { createNotification } from './notificationService';
 import type {
     AudienceType, CourseOption, CreatableType, CreateNotificationInput, CurrentUser, SentNotification,
 } from './types';
