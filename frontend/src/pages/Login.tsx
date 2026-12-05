@@ -5,6 +5,7 @@ import Logo from "../assets/LMS-2.png";
 import { Link, useNavigate } from "react-router";
 import { getCurrentUser, login } from "../api/authService";
 import { useAuth } from "../hooks/useAuth";
+import { isUser } from "../interfaces/User";
 
 function Login() {
     const [email, setEmail] = useState('');
@@ -28,6 +29,10 @@ function Login() {
             await login({ email, password });
 
             const user = await getCurrentUser();
+
+            if (!isUser(user.data)) {
+                throw new Error("The server returned an invalid user profile.");
+            }
 
             authContext.setUser(user.data);
             navigate("/dashboard");

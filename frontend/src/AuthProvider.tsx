@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { AuthContext } from "./interfaces/AuthContextType";
-import type { User } from "./interfaces/User";
+import { isUser, type User } from "./interfaces/User";
 import { getCurrentUser } from "./api/authService";
 
 interface AuthProviderProps {
@@ -15,8 +15,8 @@ function AuthProvider({ children }: AuthProviderProps) {
         async function checkAuth() {
             try {
                 const response = await getCurrentUser();
-                setUser(response.data);
-            } catch (error) {
+                setUser(isUser(response.data) ? response.data : null);
+            } catch {
                 setUser(null);
             } finally {
                 setLoading(false);

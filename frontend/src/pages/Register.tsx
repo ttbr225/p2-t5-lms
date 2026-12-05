@@ -28,6 +28,9 @@ function Register() {
         
         const validateErrors = validateForm();
         setErrors(validateErrors);
+        if (Object.keys(validateErrors).length > 0) {
+            return;
+        }
 
         const user = {
             email: email,
@@ -41,7 +44,11 @@ function Register() {
             await register(user);
             navigate("/login");
         } catch (e) {
-            console.log(e);
+            console.error("Registration failed", e);
+            setErrors((previous) => ({
+                ...previous,
+                server: "Registration failed. Check your details and try again.",
+            }));
         }
 
     }
@@ -70,6 +77,8 @@ function Register() {
         }
         if (password.length < 8) {
             errors.password = "Password must be at least 8 characters";
+        } else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?.]).+$/.test(password)) {
+            errors.password = "Password must include uppercase and lowercase letters, a number, and a special character (@$!%*?.)";
         }
 
         if (password !== verifyPassword) {
@@ -110,6 +119,7 @@ function Register() {
                     <p className="text-sm text-center text-[#003554]">
                         Already have an account? <Link className="text-blue-600 underline" to="/Login">Login</Link>
                     </p>
+                    <p className="text-xs text-red-500" role="alert">{errors.server}</p>
                     <Button label="Register" type="submit" disabled={!canSubmit()} className="text-white border-2 bg-[#006494] rounded-xl py-2 p-3 enabled:hover:bg-white enabled:hover:text-[#00A6FB] enabled:hover:border-2 enabled:hover:cursor-pointer disabled:bg-gray-500 disabled:hover:cursor-not-allowed" />
                 </div>
             </form>

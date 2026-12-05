@@ -13,4 +13,5 @@ export interface RegisterErrors {
     role?: string;
     password?: string;
     verifyPassword?: string;
+    server?: string;
 }

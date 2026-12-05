@@ -1,7 +1,9 @@
 package com.rev.lms_backend.service;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import com.rev.lms_backend.model.Users;
 import com.rev.lms_backend.repository.UsersRepository;
 import com.rev.lms_backend.security.JwtService;
@@ -45,13 +47,19 @@ public class AuthService {
     
     public String login(LoginRequest request) {
         Users user = usersRepository.findByEmail(request.email())
-            .orElseThrow(() -> new RuntimeException("Invalid credentials"));
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED,
+                "Invalid email or password."
+            ));
 
         if (!passwordEncoder.matches(
             request.password(),
             user.getPassword()
         )) {
-            throw new RuntimeException("Invalid credentials");
+            throw new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED,
+                "Invalid email or password."
+            );
         }
 
         return jwtService.generateToken(user);
