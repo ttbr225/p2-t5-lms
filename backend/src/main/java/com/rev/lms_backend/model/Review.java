@@ -9,6 +9,8 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 
@@ -18,33 +20,40 @@ import java.time.LocalDate;
 public class Review {
 
     @Id
+    @NotNull
     @Column(name = "user_id", nullable = false)
     private Integer userId;
 
     @Id
+    @NotNull
     @Column(name = "class_id", nullable = false)
     private Integer classId;
 
+    @NotNull
     @Min(1)
     @Max(5)
     @Column(name = "rating", nullable = false)
     private Integer rating;
 
+    @NotNull
     @Min(1)
     @Max(5)
     @Column(name = "teacher_score", nullable = false)
     private Integer teacherScore;
 
+    @NotNull
     @Min(1)
     @Max(5)
     @Column(name = "content_score", nullable = false)
     private Integer contentScore;
 
+    @NotNull
     @Min(1)
     @Max(5)
     @Column(name = "pacing_score", nullable = false)
     private Integer pacingScore;
 
+    @Size(max = 255)
     @Column(name = "review_text")
     private String reviewText;
 

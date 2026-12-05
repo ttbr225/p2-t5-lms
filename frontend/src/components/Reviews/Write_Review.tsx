@@ -1,22 +1,36 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReviewData } from "./Review";
+import {
+    getReviewByStudentIdAndClassId,
+    postReview,
+    putReview,
+} from "../../api/ReviewAPIService";
+import type { ReviewSubmission } from "../../api/ReviewAPIService";
 
 interface WriteReviewProps {
+    userId: number;
     classId: number;
     className: string;
     instructorName?: string;
     existingReview?: ReviewData | null;
-    onSubmit: (review: Partial<ReviewData>) => void;
+    onSubmit?: (review: Partial<ReviewData>) => void;
 }
 
 function WriteReview({
+    userId,
     classId,
     className,
     instructorName,
     existingReview,
     onSubmit,
 }: WriteReviewProps) {
-    const isEditing = Boolean(existingReview);
+    const [reviewFromApi, setReviewFromApi] = useState<ReviewSubmission | null>(null);
+    const isEditing = Boolean(existingReview ?? reviewFromApi);
+    const [isLoadingReviewState, setIsLoadingReview] = useState(!existingReview);
+    const isLoadingReview = !existingReview && isLoadingReviewState;
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     const [rating, setRating] = useState(
         existingReview?.rating ?? 5
@@ -38,21 +52,82 @@ function WriteReview({
         existingReview?.reviewText ?? ""
     );
 
-    function handleSubmit(
+    useEffect(() => {
+        let isCancelled = false;
+
+        if (existingReview) return;
+
+        getReviewByStudentIdAndClassId(userId, classId)
+            .then((review) => {
+                if (!isCancelled) {
+                    setReviewFromApi(review);
+                    if (review) {
+                        setRating(review.rating);
+                        setTeacherScore(review.teacherScore);
+                        setContentScore(review.contentScore);
+                        setPacingScore(review.pacingScore);
+                        setReviewText(review.reviewText);
+                    }
+                }
+            })
+            .catch((error: unknown) => {
+                if (!isCancelled) {
+                    setLoadError(
+                        error instanceof Error
+                            ? error.message
+                            : "Failed to load your review."
+                    );
+                }
+            })
+            .finally(() => {
+                if (!isCancelled) {
+                    setIsLoadingReview(false);
+                }
+            });
+
+        return () => {
+            isCancelled = true;
+        };
+    }, [classId, existingReview, userId]);
+
+    async function handleSubmit(
         e: React.FormEvent<HTMLFormElement>
     ) {
         e.preventDefault();
+        setIsSubmitting(true);
+        setSubmitError(null);
 
-        onSubmit({
+        const review = {
+            userId,
             classId,
-            className,
-            instructorName,
             rating,
             teacherScore,
             contentScore,
             pacingScore,
             reviewText,
-        });
+        };
+
+        try {
+            if (isEditing) {
+                await putReview(review);
+            } else {
+                await postReview(review);
+            }
+            setLoadError(null);
+            onSubmit?.({
+                ...review,
+                className,
+                instructorName,
+            });
+        } catch (error) {
+            setSubmitError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to submit review."
+            );
+        } finally {
+            setIsSubmitting(false);
+        }
     }
 
     return (
@@ -201,8 +276,24 @@ function WriteReview({
                     </label>
                 </div>
 
+                {submitError && (
+                    <p role="alert" style={{ color: "#dc2626" }}>
+                        {submitError}
+                    </p>
+                )}
+
+                {loadError && (
+                    <p role="alert" style={{ color: "#dc2626" }}>
+                        {loadError}
+                    </p>
+                )}
+
                 <button
                     type="submit"
+                    disabled={
+                        isLoadingReview ||
+                        isSubmitting
+                    }
                     style={{
                         backgroundColor: "#2563eb",
                         color: "white",
@@ -212,9 +303,13 @@ function WriteReview({
                         cursor: "pointer",
                     }}
                 >
-                    {isEditing
-                        ? "Edit Review"
-                        : "Submit Review"}
+                    {isLoadingReview
+                        ? "Loading Review..."
+                        : isSubmitting
+                          ? "Saving..."
+                          : isEditing
+                            ? "Edit Review"
+                            : "Submit Review"}
                 </button>
             </form>
         </div>

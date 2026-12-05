@@ -5,6 +5,9 @@ const api = axios.create({
     withCredentials: true,
     headers: {
         "Content-Type": "application/json",
+        Authorization: `Basic ${btoa(
+      `${import.meta.env.VITE_API_USERNAME}:${import.meta.env.VITE_API_PASSWORD}`
+        )}`,
     },
 });
 
