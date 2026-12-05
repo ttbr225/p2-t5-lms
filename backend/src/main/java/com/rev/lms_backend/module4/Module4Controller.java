@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 class Module4Controller {
-    record Submission(Map<String, String> answers) {}
+    record Submission(Map<String, String> answers, String attemptId) {}
 
     private final Module4Service service;
 
@@ -35,6 +35,6 @@ class Module4Controller {
 
     @PostMapping(path = "/api/v1/assessments/{assessmentId}/attempts", consumes = MediaType.APPLICATION_JSON_VALUE)
     Module4Service.Result submit(Principal principal, @PathVariable int assessmentId, @RequestBody Submission submission) {
-        return service.submit(principal.getName(), assessmentId, submission.answers());
+        return service.submit(principal.getName(), assessmentId, submission.answers(), submission.attemptId());
     }
 }

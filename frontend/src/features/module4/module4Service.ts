@@ -1,6 +1,6 @@
 import { getCourses } from '../../services/courseService';
 import { module4Authorization } from './module4Credentials';
-import type { Answers, Assessment, AssessmentResult } from './assessment';
+import type { Answers, Assessment, AssessmentAttempt, AssessmentResult } from './assessment';
 
 const useMock = import.meta.env.VITE_USE_MOCK !== 'false';
 const storageKey = 'revature-lms.module4.demo.v1';
@@ -8,6 +8,9 @@ const storageKey = 'revature-lms.module4.demo.v1';
 interface Progress {
   courseIds: number[];
   results: Record<number, AssessmentResult>;
+  attempts?: Record<number, AssessmentAttempt[]>;
+  courseAttemptsUsed?: Record<number, number>;
+  courseAttemptLimit?: number | null;
 }
 
 function readProgress(): Progress {
@@ -21,7 +24,7 @@ function saveProgress(progress: Progress) {
 
 export class Module4SignInRequired extends Error {}
 
-async function request(path: string, body?: object) {
+export async function module4Request(path: string, body?: object) {
   const authorization = module4Authorization();
   if (!authorization) throw new Module4SignInRequired('Sign in to open enrollment and assessments.');
   const response = await fetch(path, {
@@ -33,18 +36,25 @@ async function request(path: string, body?: object) {
     cache: 'no-store',
   });
   if (response.status === 401) throw new Module4SignInRequired('Check your email and password.');
-  if (response.status === 403) throw new Error('This action requires an eligible student account and enrollment where applicable.');
+  if (response.status === 403 && body === undefined && path.startsWith('/api/v1/module4/teacher')) {
+    throw new Module4SignInRequired('Sign in with the teacher account assigned to your courses.');
+  }
+  if (response.status === 403 && path === '/api/v1/module4/progress') {
+    throw new Module4SignInRequired('Sign in with a student account.');
+  }
+  if (response.status === 403) throw new Error('This action is unavailable for your account or outside the assessment window.');
+  if (response.status === 409) throw new Error('The request conflicts with the current assignment or attempt limit. Refresh and try again.');
   if (!response.ok) throw new Error(`The request failed (${response.status}).`);
   return response;
 }
 
 export async function loadModule4() {
   if (!useMock) {
-    const response = await request('/api/v1/module4/progress');
-    const { assessments, courseIds, results } = await response.json() as Progress & {
+    const response = await module4Request('/api/v1/module4/progress');
+    const { assessments, ...progress } = await response.json() as Progress & {
       assessments: Assessment[];
     };
-    return { courses: await getCourses(), assessments, courseIds, results };
+    return { courses: await getCourses(), assessments, ...progress };
   }
   const progress = readProgress();
   const [courses, { demoAssessments }] = await Promise.all([
@@ -56,7 +66,7 @@ export async function loadModule4() {
 
 export async function enroll(courseId: number) {
   if (!useMock) {
-    await request(`/api/v1/module4/enrollments/${courseId}`, {});
+    await module4Request(`/api/v1/module4/enrollments/${courseId}`, {});
     return;
   }
   const courses = await getCourses();
@@ -69,9 +79,9 @@ export async function enroll(courseId: number) {
   }
 }
 
-export async function submitAssessment(assessmentId: number, answers: Answers): Promise<AssessmentResult> {
+export async function submitAssessment(assessmentId: number, answers: Answers, attemptId: string): Promise<AssessmentResult> {
   if (!useMock) {
-    const response = await request(`/api/v1/assessments/${assessmentId}/attempts`, { answers });
+    const response = await module4Request(`/api/v1/assessments/${assessmentId}/attempts`, { answers, attemptId });
     return response.json() as Promise<AssessmentResult>;
   }
   const { demoAssessments, demoAnswerKeys } = await import('./demoQuestions');

@@ -1,62 +1,15 @@
 import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import AssessmentForm from './AssessmentForm';
-import { assessmentPath, assessmentsPath } from './assessment';
-import { setModule4Credentials } from './module4Credentials';
-import { enroll, loadModule4, Module4SignInRequired, submitAssessment } from './module4Service';
+import { assessmentPath, assessmentsPath, assessmentWindow, formatAssessmentScore } from './assessment';
+import type { Assessment } from './assessment';
+import LoadStatus from './LoadStatus';
+import { useModule4Data } from './useModule4Data';
+import { enroll, loadModule4, submitAssessment } from './module4Service';
 import './module4.css';
 
-type Module4Data = Awaited<ReturnType<typeof loadModule4>>;
-
-function useModule4() {
-  const [data, setData] = useState<Module4Data>();
-  const [error, setError] = useState<Error>();
-
-  useEffect(() => {
-    let active = true;
-    loadModule4()
-      .then((value) => { if (active) setData(value); })
-      .catch((failure: Error) => { if (active) setError(failure); });
-    return () => { active = false; };
-  }, []);
-
-  async function signIn(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const fields = new FormData(form);
-    setModule4Credentials(String(fields.get('email')), String(fields.get('password')));
-    form.reset();
-    setError(undefined);
-    try {
-      setData(await loadModule4());
-    } catch (failure) {
-      setError(failure instanceof Error ? failure : new Error('Unable to load courses.'));
-    }
-  }
-
-  return { data, error, setData, signIn };
-}
-
-function LoadStatus({ error, signIn }: {
-  error?: Error;
-  signIn: (event: FormEvent<HTMLFormElement>) => Promise<void>;
-}) {
-  if (error instanceof Module4SignInRequired) {
-    return (
-      <form className="m4-card m4-sign-in" onSubmit={signIn}>
-        <p role="status">{error.message}</p>
-        <label>Student email <input name="email" type="email" autoComplete="username" required /></label>
-        <label>Password <input name="password" type="password" autoComplete="current-password" required /></label>
-        <button className="btn btn-dark">Sign in</button>
-      </form>
-    );
-  }
-  return error ? <p role="alert">{error.message}</p> : <p role="status">Loading…</p>;
-}
-
 export function EnrollmentPage() {
-  const { data, error, setData, signIn } = useModule4();
+  const { data, error, setData, signIn } = useModule4Data(loadModule4);
   const [query] = useSearchParams();
   const courseId = query.get('course');
   const [pending, setPending] = useState<number>();
@@ -137,7 +90,7 @@ export function EnrollmentPage() {
 
 export function CourseDetailsPage() {
   const { courseId } = useParams();
-  const { data, error, signIn } = useModule4();
+  const { data, error, signIn } = useModule4Data(loadModule4);
   const course = data?.courses.find(
     (item) => String(item.id) === courseId,
   );
@@ -169,10 +122,27 @@ export function CourseDetailsPage() {
   );
 }
 
+function useAssessmentClock() {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
+}
+
+function blockReason(assessment: Assessment,
+                     data: Awaited<ReturnType<typeof loadModule4>>, now: number) {
+  return assessmentWindow(assessment, now) ?? (data.courseAttemptLimit
+    && (data.courseAttemptsUsed?.[assessment.courseId] ?? 0) >= data.courseAttemptLimit
+    ? 'All course attempts used' : null);
+}
+
 export function AssessmentsPage() {
-  const { data, error, signIn } = useModule4();
+  const { data, error, signIn } = useModule4Data(loadModule4);
   const [query] = useSearchParams();
   const courseId = query.get('course');
+  const now = useAssessmentClock();
   const assessments = data?.assessments.filter((item) => courseId === null || String(item.courseId) === courseId);
   return (
     <section className="m4-page">
@@ -184,16 +154,25 @@ export function AssessmentsPage() {
             const course = data.courses.find((entry) => entry.id === item.courseId);
             const score = data.results[item.id];
             const enrolled = data.courseIds.includes(item.courseId);
+            const blocked = blockReason(item, data, now);
             return (
               <li className="m4-card m4-row" key={item.id}>
                 <div>
                   <h2>{item.title}</h2>
                   <p>{course?.title} · {item.questions.length} questions</p>
-                  {score && <p>Score: {score.earnedPoints} / {score.totalPoints} points</p>}
+                  {item.startAt && item.dueAt && <p>{new Date(item.startAt).toLocaleString()} – {new Date(item.dueAt).toLocaleString()}</p>}
+                  {score && <p>Latest score: {formatAssessmentScore(score)}</p>}
                 </div>
-                {enrolled
-                  ? <Link className="btn btn-dark" to={assessmentPath(item.id)}>{score ? 'View result' : 'Start assessment'}</Link>
-                  : <Link to={`/dashboard/enrollment?course=${item.courseId}`}>Enroll to start</Link>}
+                {enrolled ? (
+                  <div className="m4-course-actions">
+                    {blocked
+                      ? <button className="btn btn-outline" disabled>{blocked}</button>
+                      : !score || data.courseAttemptLimit
+                        ? <Link className="btn btn-dark" to={assessmentPath(item.id)}>{score ? 'Retake' : 'Start assessment'}</Link>
+                        : null}
+                    {score && <Link to={`${assessmentPath(item.id)}?results=1`}>View results</Link>}
+                  </div>
+                ) : <Link to={`/dashboard/enrollment?course=${item.courseId}`}>Enroll to start</Link>}
               </li>
             );
           })}
@@ -206,7 +185,9 @@ export function AssessmentsPage() {
 
 export function AssessmentPage() {
   const { assessmentId } = useParams();
-  const { data, error, signIn } = useModule4();
+  const { data, error, signIn, setData } = useModule4Data(loadModule4);
+  const [query] = useSearchParams();
+  const now = useAssessmentClock();
   const assessment = data?.assessments.find((item) => String(item.id) === assessmentId);
   return (
     <section className="m4-page">
@@ -218,7 +199,18 @@ export function AssessmentPage() {
           key={assessment.id}
           assessment={assessment}
           result={data.results[assessment.id]}
-          onSubmit={(answers) => submitAssessment(assessment.id, answers)}
+          attempts={data.attempts?.[assessment.id]}
+          blocked={blockReason(assessment, data, now)}
+          allowRetake={Boolean(data.courseAttemptLimit)}
+          resultsOnly={query.has('results')}
+          attemptsRemaining={data.courseAttemptLimit
+            ? Math.max(0, data.courseAttemptLimit - (data.courseAttemptsUsed?.[assessment.courseId] ?? 0))
+            : undefined}
+          onSubmit={async (answers, attemptId) => {
+            const result = await submitAssessment(assessment.id, answers, attemptId);
+            void loadModule4().then(setData).catch(() => {});
+            return result;
+          }}
         />
       ) : (
         <>
