@@ -38,7 +38,7 @@ function Register() {
         } as RegisterForm;
 
         try {
-            const response = await register(user);
+            await register(user);
             navigate("/login");
         } catch (e) {
             console.log(e);

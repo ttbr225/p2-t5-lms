@@ -1,11 +1,10 @@
 package com.rev.lms_backend.service;
 
-import org.springframework.boot.security.autoconfigure.SecurityProperties.User;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import com.rev.lms_backend.model.Users;
 import com.rev.lms_backend.repository.UsersRepository;
+import com.rev.lms_backend.security.JwtService;
 import com.rev.lms_backend.dto.request.LoginRequest;
 import com.rev.lms_backend.dto.request.RegisterRequest;
 import com.rev.lms_backend.dto.response.RegisterResponse;
@@ -14,10 +13,12 @@ import com.rev.lms_backend.dto.response.RegisterResponse;
 public class AuthService {
         private final PasswordEncoder passwordEncoder;
         private final UsersRepository usersRepository;
+        private final JwtService jwtService;
 
-    public AuthService(PasswordEncoder passwordEncoder, UsersRepository usersRepository) {
+    public AuthService(PasswordEncoder passwordEncoder, UsersRepository usersRepository, JwtService jwtService) {
         this.passwordEncoder = passwordEncoder;
         this.usersRepository = usersRepository;
+        this.jwtService = jwtService;
     }
 
     public RegisterResponse register(RegisterRequest request) {
@@ -42,7 +43,7 @@ public class AuthService {
         );
     }
     
-    public void login(LoginRequest request) {
+    public String login(LoginRequest request) {
         Users user = usersRepository.findByEmail(request.email())
             .orElseThrow(() -> new RuntimeException("Invalid credentials"));
 
@@ -53,7 +54,6 @@ public class AuthService {
             throw new RuntimeException("Invalid credentials");
         }
 
-        // Authentication successful.
-        // Next: generate JWT.
+        return jwtService.generateToken(user);
     }
 }
