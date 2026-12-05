@@ -301,3 +301,85 @@ export async function deleteLesson(
   );
   writeStore(store);
 }
+
+/** Saves a complete module order; rejects missing, duplicate, or foreign module IDs. */
+export async function reorderCourseModules(
+  actor: LearningActor,
+  courseId: number,
+  ids: CourseModuleId[],
+) {
+  requireManager(actor, courseId);
+  const store = await readStore();
+  const modules = store.modules.filter(
+    (module) => module.courseId === courseId,
+  );
+  const previous = modules.map((module) => String(module.id)).sort();
+  const next = ids.map(String);
+  if (
+    new Set(next).size !== next.length ||
+    JSON.stringify(previous) !== JSON.stringify([...next].sort())
+  ) {
+    throw new Error("The module list changed. Reload before reordering it.");
+  }
+  ids.forEach((id, position) => {
+    findModule(store, courseId, id).position = position;
+  });
+  writeStore(store);
+}
+
+/** Moves a lesson reference and both snapshot locations in one browser-storage write. */
+export async function moveLessonToModule(
+  actor: LearningActor,
+  courseId: number,
+  sourceId: CourseModuleId,
+  targetId: CourseModuleId,
+  lessonId: string,
+  targetIndex?: number,
+) {
+  requireManager(actor, courseId);
+  const store = await readStore();
+  const source = findModule(store, courseId, sourceId);
+  const target = findModule(store, courseId, targetId);
+  const record = store.lessons.find(
+    (record) =>
+      record.courseId === courseId &&
+      record.draft.id === lessonId &&
+      sameModuleId(record.draft.moduleId, source.id),
+  );
+  const sourceIndex = source.items.findIndex(
+    (item) => item.kind === "lesson" && item.lessonId === lessonId,
+  );
+  if (!record || sourceIndex < 0)
+    throw new Error(
+      "The lesson moved or was deleted. Reload before moving it.",
+    );
+  if (
+    source !== target &&
+    target.items.some(
+      (item) => item.kind === "lesson" && item.lessonId === lessonId,
+    )
+  )
+    throw new Error("The destination already contains this lesson.");
+  if (
+    targetIndex !== undefined &&
+    (!Number.isInteger(targetIndex) ||
+      targetIndex < 0 ||
+      targetIndex > target.items.length)
+  )
+    throw new Error("Choose a valid position in the destination module.");
+  const requestedIndex = targetIndex ?? target.items.length;
+  // Row drop markers mean "before this row"; removing an earlier item shifts that row left.
+  const insertionIndex = source === target && sourceIndex < requestedIndex
+    ? requestedIndex - 1
+    : requestedIndex;
+  const [reference] = source.items.splice(sourceIndex, 1);
+  target.items.splice(
+    Math.min(insertionIndex, target.items.length),
+    0,
+    reference,
+  );
+  record.draft.moduleId = target.id;
+  // Moving must not publish draft text. Only the published copy's location changes.
+  if (record.published) record.published.moduleId = target.id;
+  writeStore(store);
+}

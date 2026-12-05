@@ -249,3 +249,92 @@
     transition: none;
   }
 }
+
+/* Keep one formatting row. Overflow groups stay measured, but are hidden and inert. */
+.lesson-editor__toolbar {
+  display: block;
+  position: relative;
+  z-index: 3;
+  padding: 0.5rem 0.6rem;
+}
+.lesson-toolbar-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  position: relative;
+}
+.lesson-toolbar-group {
+  flex: 0 0 auto;
+  width: max-content;
+}
+.lesson-toolbar-group--measuring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.lesson-editor__tool-group {
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding-right: 6px;
+}
+.lesson-editor__select-label {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.lesson-toolbar-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.lesson-editor__select-label select {
+  min-width: 118px;
+  max-width: 150px;
+}
+.lesson-editor__tool {
+  min-width: 32px;
+  min-height: 36px;
+}
+.lesson-toolbar-more {
+  flex-shrink: 0;
+  width: 38px;
+  margin-left: auto;
+  border: 1px solid #accfe2;
+  background: #fff;
+}
+.lesson-toolbar-menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 9px);
+  right: 0;
+  width: max-content;
+  max-width: 100%;
+  min-width: 220px;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #a6cadf;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px #00355428;
+}
+.lesson-toolbar-menu__group {
+  padding: 8px 2px;
+}
+.lesson-toolbar-menu__group + .lesson-toolbar-menu__group {
+  border-top: 1px solid #e0edf5;
+}
+.lesson-toolbar-menu .lesson-editor__tool-group {
+  border: 0;
+  padding: 0;
+}
+.lesson-toolbar-menu .lesson-editor__select-label select {
+  max-width: 100%;
+}

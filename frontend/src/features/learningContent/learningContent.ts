@@ -19,6 +19,11 @@ export type LearningActor = {
   role: Role;
   teachingCourseIds: number[];
 };
+
+/** Shared drag state lets a lesson travel between module cards in the same course. */
+export type LearningDrag =
+  | { kind: "module"; moduleId: CourseModuleId }
+  | { kind: "item"; moduleId: CourseModuleId; reference: CourseModuleItem };
 /** External features provide their own title and route, retaining ownership of their content. */
 export type ExternalModuleItem = {
   courseId: number;

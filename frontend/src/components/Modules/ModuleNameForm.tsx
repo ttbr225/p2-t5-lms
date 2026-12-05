@@ -49,7 +49,14 @@ export default function ModuleNameForm({
           disabled={pending}
         />
       </label>
-      <button className="learning-button" disabled={pending}>
+      <button
+        className={
+          onCancel
+            ? "learning-button"
+            : "learning-button learning-button--create"
+        }
+        disabled={pending}
+      >
         {pending ? "Saving…" : submitLabel}
       </button>
       {onCancel && (

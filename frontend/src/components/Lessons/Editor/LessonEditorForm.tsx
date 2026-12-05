@@ -154,7 +154,9 @@ export default function LessonEditorForm({
       navigate(courseModulesPath(actor.role, courseId));
   }
   return (
-    <main className="learning-page lesson-author-page">
+    <main
+      className={`learning-page lesson-author-page ${preview ? "lesson-author-page--preview" : ""}`}
+    >
       <div className="learning-container">
         <button type="button" className="learning-back" onClick={leave}>
           ← Back to course modules
@@ -199,17 +201,17 @@ export default function LessonEditorForm({
         <p className="learning-notice" role="status">
           {notice}
         </p>
-        {preview && (
-          <div className="lesson-form__preview">
-            <LessonView lesson={preparedLesson()} />
-          </div>
-        )}
         <div hidden={preview} className="lesson-form">
           <section
             className="lesson-form__basics"
             aria-label="Required lesson information"
           >
+            <p className="lesson-form__kicker">REQUIRED INFORMATION</p>
             <h2>Lesson details</h2>
+            <p className="lesson-form__intro">
+              A clear name and learning goals help students know where they are
+              headed.
+            </p>
             <label className="lesson-form__field">
               Lesson name
               <input
@@ -235,7 +237,7 @@ export default function LessonEditorForm({
                   />
                   <button
                     type="button"
-                    className="learning-text-button"
+                    className="learning-button learning-button--danger learning-button--small"
                     disabled={draft.learningObjectives.length <= 1}
                     onClick={() =>
                       update(
@@ -252,7 +254,7 @@ export default function LessonEditorForm({
               ))}
               <button
                 type="button"
-                className="learning-button learning-button--secondary"
+                className="learning-button learning-button--create"
                 onClick={() =>
                   update("learningObjectives", [
                     ...draft.learningObjectives,
@@ -341,6 +343,13 @@ export default function LessonEditorForm({
             </div>
           </section>
         </div>
+      </div>
+      {preview && (
+        <div className="lesson-form__preview lesson-page">
+          <LessonView lesson={preparedLesson()} />
+        </div>
+      )}
+      <div className="learning-container">
         <footer className="lesson-form__save">
           <span>
             {dirty
@@ -351,7 +360,7 @@ export default function LessonEditorForm({
           </span>
           <div className="lesson-form__actions">
             <button
-              className="learning-text-button"
+              className="learning-button learning-button--secondary learning-button--small"
               type="button"
               onClick={leave}
               disabled={pending}
@@ -367,7 +376,7 @@ export default function LessonEditorForm({
               Save draft
             </button>
             <button
-              className="learning-button"
+              className="learning-button learning-button--create"
               type="button"
               disabled={pending}
               onClick={() => void save(true)}

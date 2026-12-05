@@ -46,7 +46,7 @@ export default function LessonPracticeQuestionsEditor({
       ))}
       <button
         type="button"
-        className="learning-button learning-button--secondary"
+        className="learning-button learning-button--create learning-button--small"
         onClick={addQuestion}
       >
         Add practice question

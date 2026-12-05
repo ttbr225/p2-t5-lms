@@ -8,6 +8,11 @@ import {
   LuGripVertical,
 } from "react-icons/lu";
 import type { DragEvent } from "react";
+import type {
+  CourseModule,
+  CourseModuleId,
+} from "../../interfaces/Modules/CourseModule";
+import LessonMoveMenu from "./LessonMoveMenu";
 type Props = {
   title: string;
   kind: string;
@@ -20,6 +25,8 @@ type Props = {
   last: boolean;
   onMove: (direction: -1 | 1) => void;
   onDelete?: () => void;
+  destinations: CourseModule[];
+  onTransfer: (moduleId: CourseModuleId) => void;
   onDragStart: (event: DragEvent<HTMLButtonElement>) => void;
   onDragEnd: () => void;
 };
@@ -36,6 +43,8 @@ export default function ModuleContentRow({
   last,
   onMove,
   onDelete,
+  destinations,
+  onTransfer,
   onDragStart,
   onDragEnd,
 }: Props) {
@@ -94,14 +103,25 @@ export default function ModuleContentRow({
             <LuArrowDown aria-hidden="true" />
           </button>
           {editHref && (
-            <Link className="learning-text-link" to={editHref}>
+            <Link
+              className="learning-button learning-button--secondary learning-button--small"
+              to={editHref}
+            >
               Edit
             </Link>
+          )}
+          {editHref && destinations.length > 0 && (
+            <LessonMoveMenu
+              title={title}
+              destinations={destinations}
+              disabled={disabled}
+              onMove={onTransfer}
+            />
           )}
           {onDelete && (
             <button
               type="button"
-              className="learning-text-button"
+              className="learning-button learning-button--danger learning-button--small"
               onClick={onDelete}
               disabled={disabled}
             >

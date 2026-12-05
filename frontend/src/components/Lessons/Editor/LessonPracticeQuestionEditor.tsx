@@ -66,7 +66,7 @@ export default function LessonPracticeQuestionEditor({
           />
           <button
             type="button"
-            className="learning-text-button"
+            className="learning-button learning-button--danger learning-button--small"
             disabled={question.options.length <= 2}
             aria-label={`Remove choice ${index + 1} from question ${number}`}
             onClick={() =>
@@ -81,7 +81,7 @@ export default function LessonPracticeQuestionEditor({
       ))}
       <div className="lesson-form__actions">
         <button
-          className="learning-button learning-button--secondary"
+          className="learning-button learning-button--create learning-button--small"
           type="button"
           onClick={() =>
             setOptions([
@@ -93,7 +93,7 @@ export default function LessonPracticeQuestionEditor({
           Add choice
         </button>
         <button
-          className="learning-text-button"
+          className="learning-button learning-button--danger learning-button--small"
           type="button"
           onClick={onRemove}
         >
