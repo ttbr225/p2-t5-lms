@@ -23,14 +23,12 @@ import Register from "./pages/Register.tsx";
 import LessonPreviewPage from "./pages/Lessons/Temp_LessonPreviewPage.tsx";
 import Temp_LessonEditorPage from "./pages/Lessons/Temp_LessonEditorPage";
 
-/** Connects each URL to its page and groups dashboard child routes. */
 function App() {
   return (
     <Routes>
       <Route path="/" element={<h1>Home</h1>} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-
       <Route path="/dashboard" element={<DashboardPage />}>
         <Route index element={<CourseManager role="student" />} />
         <Route path="enrollment" element={<EnrollmentPage />} />
