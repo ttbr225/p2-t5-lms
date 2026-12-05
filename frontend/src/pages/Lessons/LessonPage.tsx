@@ -1,8 +1,8 @@
 /** @file Provides the standalone lesson page and its return navigation. */
 
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { LuArrowLeft } from "react-icons/lu";
-import type { Lesson } from "../../interfaces/Lesson";
+import type { Lesson } from "../../interfaces/Lessons/Lesson";
 import LessonView from "../../components/Lessons/LessonView";
 
 /** Lesson data and an explicit return destination supplied by the caller. */
@@ -22,6 +22,9 @@ export default function LessonPage({
   backTo = "/",
   backLabel = "Back to home",
 }: LessonPageProps) {
+  // A new navigation entry starts a fresh lesson visit, including practice state.
+  const location = useLocation();
+
   return (
     <main className="lesson-page">
       <nav className="lesson-navigation" aria-label="Lesson navigation">
@@ -32,7 +35,7 @@ export default function LessonPage({
           </Link>
         </div>
       </nav>
-      <LessonView lesson={lesson} />
+      <LessonView key={location.key} lesson={lesson} />
     </main>
   );
 }
