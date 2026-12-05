@@ -16,7 +16,8 @@ public class SecurityConfiguration {
 
         return ("POST".equals(method) && "/api/reviews".equals(path))
                 || ("PUT".equals(method)
-                        && path.matches("/api/reviews/[^/]+/[^/]+"));
+                        && (path.matches("/api/reviews/[^/]+/[^/]+")
+                                || path.matches("/api/reviews/reaction/[^/]+/[^/]+")));
     };
 
     @Bean
