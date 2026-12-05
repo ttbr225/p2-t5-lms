@@ -1,7 +1,8 @@
 import { getCourses } from '../../services/courseService';
-import type { Answers, AssessmentResult } from './assessment';
+import { module4Authorization } from './module4Credentials';
+import type { Answers, Assessment, AssessmentResult } from './assessment';
 
-const enabled = import.meta.env.VITE_USE_MOCK !== 'false';
+const useMock = import.meta.env.VITE_USE_MOCK !== 'false';
 const storageKey = 'revature-lms.module4.demo.v1';
 
 interface Progress {
@@ -10,7 +11,6 @@ interface Progress {
 }
 
 function readProgress(): Progress {
-  if (!enabled) throw new Error('The enrollment and assessment APIs are unavailable.');
   const saved = localStorage.getItem(storageKey);
   return saved ? JSON.parse(saved) as Progress : { courseIds: [], results: {} };
 }
@@ -19,7 +19,33 @@ function saveProgress(progress: Progress) {
   localStorage.setItem(storageKey, JSON.stringify(progress));
 }
 
+export class Module4SignInRequired extends Error {}
+
+async function request(path: string, body?: object) {
+  const authorization = module4Authorization();
+  if (!authorization) throw new Module4SignInRequired('Sign in to open enrollment and assessments.');
+  const response = await fetch(path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: body === undefined
+      ? { Authorization: authorization }
+      : { Authorization: authorization, 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: 'no-store',
+  });
+  if (response.status === 401) throw new Module4SignInRequired('Check your email and password.');
+  if (response.status === 403) throw new Error('This action requires an eligible student account and enrollment where applicable.');
+  if (!response.ok) throw new Error(`The request failed (${response.status}).`);
+  return response;
+}
+
 export async function loadModule4() {
+  if (!useMock) {
+    const response = await request('/api/v1/module4/progress');
+    const { assessments, courseIds, results } = await response.json() as Progress & {
+      assessments: Assessment[];
+    };
+    return { courses: await getCourses(), assessments, courseIds, results };
+  }
   const progress = readProgress();
   const [courses, { demoAssessments }] = await Promise.all([
     getCourses(),
@@ -29,7 +55,10 @@ export async function loadModule4() {
 }
 
 export async function enroll(courseId: number) {
-  if (!enabled) throw new Error('The enrollment API is unavailable.');
+  if (!useMock) {
+    await request(`/api/v1/module4/enrollments/${courseId}`, {});
+    return;
+  }
   const courses = await getCourses();
   if (!courses.some((course) => course.id === courseId && course.isActive)) {
     throw new Error('This course is closed for enrollment.');
@@ -40,7 +69,11 @@ export async function enroll(courseId: number) {
   }
 }
 
-export async function submitAssessment(assessmentId: number, answers: Answers) {
+export async function submitAssessment(assessmentId: number, answers: Answers): Promise<AssessmentResult> {
+  if (!useMock) {
+    const response = await request(`/api/v1/assessments/${assessmentId}/attempts`, { answers });
+    return response.json() as Promise<AssessmentResult>;
+  }
   const { demoAssessments, demoAnswerKeys } = await import('./demoQuestions');
   const progress = readProgress();
   const assessment = demoAssessments.find((item) => item.id === assessmentId);

@@ -12,5 +12,14 @@ export async function getCourses(): Promise<Course[]> {
 
   const res = await fetch('/api/courses');
   if (!res.ok) throw new Error(`Failed to load courses (${res.status})`);
-  return res.json() as Promise<Course[]>;
+  const courses = await res.json() as Array<Omit<Course, 'startDate' | 'endDate'> & {
+    startDate: string;
+    endDate: string;
+  }>;
+  return courses.map((course) => ({
+    ...course,
+    description: course.description ?? undefined,
+    startDate: new Date(`${course.startDate}T00:00:00`),
+    endDate: new Date(`${course.endDate}T00:00:00`),
+  }));
 }
