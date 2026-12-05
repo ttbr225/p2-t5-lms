@@ -1,18 +1,20 @@
 import { Route, Routes } from 'react-router'
-import DashboardPage from './pages/DashboardPage'
 import CourseManager from './components/dashboards/Home'
-import { AssessmentPage, AssessmentsPage,CourseDetailsPage, EnrollmentPage } from './features/module4/Module4Pages'
-import { CurriculumListPage, CurriculumDetailPage, CreateCurriculumPage } from './features/curriculum/CurriculumPages'
+import { CreateCurriculumPage, CurriculumDetailPage, CurriculumListPage } from './features/curriculum/CurriculumPages'
+import { AssessmentPage, AssessmentsPage, CourseDetailsPage, EnrollmentPage } from './features/module4/Module4Pages'
+import DashboardPage from './pages/DashboardPage'
 import LessonListPage from './pages/LessonListPage'
+import Login from './pages/Login.tsx'
 import NotifcationsPage from './pages/NotificationsPage'
+import Register from './pages/Register.tsx'
 
-import LessonPreviewPage from './pages/Lessons/Temp_LessonPreviewPage.tsx';
+import LessonPreviewPage from './pages/Lessons/Temp_LessonPreviewPage.tsx'
 function App() {
   return (
     <Routes>
       <Route path="/" element={<h1>Home</h1>} />
-      <Route path="/login" element={<h1>Login</h1>} />
-      <Route path="/register" element={<h1>Register</h1>} />
+      <Route path="/login" element={<Login/>} />
+      <Route path="/register" element={<Register/>} />
       <Route path="/dashboard" element={<DashboardPage />}>
       <Route index element={<CourseManager role="student" />} />
         <Route path="enrollment" element={<EnrollmentPage />} />

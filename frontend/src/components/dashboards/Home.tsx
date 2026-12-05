@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LuSearch } from 'react-icons/lu';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { getCurrentUser } from '../../currentUser';
 import { getCourses } from '../../services/courseService';
 import '../../styles/dashboard-theme.css';
@@ -78,6 +78,8 @@ const visible = filtered.slice((page - 1) * perPage, page * perPage);
 const navigate = useNavigate();
 const handleExplore = () => navigate('/dashboard/enrollment');
 const handleCreate = () => null; //Create courses logic here
+const handleRequests = () => null; //Requests screen for admins
+const handleLogout = () => null; //Logout
 
 return(
     <section>
@@ -86,7 +88,9 @@ return(
                 <h1 className = "page-title">Dashboard</h1>
             </div>
             <div className = "header-actions">
-                <Link className="btn btn-dark" to="/dashboard/enrollment">Course enrollment</Link>
+                {role === 'admin' && (
+                    <button className="btn btn-primary" onClick={handleRequests}>Requests</button>
+                )}
                 {role === 'student' && (
                    <button className="btn btn-primary" onClick={handleExplore}>Explore Courses</button>
                 )}
@@ -94,6 +98,7 @@ return(
                     <button className="btn btn-primary" onClick={handleCreate}>Create Courses</button>
                 )}
                 <NotificationBell user={currentUser} onViewAll={() => navigate(`/${role}/notifications`)} />
+                <button className="btn btn-primary" onClick={handleLogout}>Logout</button>
             </div>
         </div>
 
