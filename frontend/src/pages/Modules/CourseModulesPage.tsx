@@ -22,6 +22,7 @@ import PublishedCourseModuleCard from "../../components/Modules/PublishedCourseM
 import CreateModuleFooter from "../../components/Modules/CreateModuleFooter";
 import ModuleNameForm from "../../components/Modules/ModuleNameForm";
 import ConfirmationDialog from "../../components/shared/ConfirmationDialog";
+import ClassReviewsSection from "../../components/Reviews/ClassReviewsSection";
 import "../../styles/Modules/CourseModules.css";
 import "../../styles/Lessons/LessonEditorForm.css";
 import "../../styles/Modules/LessonPublicationStatus.css";
@@ -438,6 +439,14 @@ export default function CourseModulesPage() {
               </p>
             )}
           </>
+        )}
+        {Number.isFinite(courseId) && (
+          <ClassReviewsSection
+            classId={courseId}
+            className={data?.courseTitle ?? ""}
+            userId={user.userId}
+            canReview={user.role === "STUDENT"}
+          />
         )}
       </div>
       {confirmation && (

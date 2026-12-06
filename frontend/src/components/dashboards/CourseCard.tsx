@@ -8,8 +8,6 @@ import "./CourseCard.css";
 
 interface Props {
   course: Course;
-  /** When provided, renders a "Reviews" button (used on students' class views). */
-  onReview?: () => void;
 }
 
 const initials = (name: string) =>
@@ -28,7 +26,7 @@ const fmt = (date: Date) =>
   });
 
 /** Links to the shared course-content route; authorization is enforced separately. */
-export default function CourseCard({ course, onReview }: Props) {
+export default function CourseCard({ course }: Props) {
   const [from, to] = course.theme;
   const navigate = useNavigate();
   const contentPath = courseModulesPath(course.id);
@@ -89,18 +87,6 @@ export default function CourseCard({ course, onReview }: Props) {
           <span>by {course.instructor}</span>
         </div>
 
-        {onReview && (
-          <button
-            type="button"
-            className="btn btn-outline btn-block"
-            onClick={(event) => {
-              event.stopPropagation();
-              onReview();
-            }}
-          >
-            Reviews
-          </button>
-        )}
       </div>
     </article>
   );

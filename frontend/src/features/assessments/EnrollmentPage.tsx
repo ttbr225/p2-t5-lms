@@ -51,7 +51,7 @@ export default function EnrollmentPage() {
               <div className="assessment-actions">
                 <Link
                   className="btn btn-outline"
-                  to={`/dashboard/enrollment/${c.id}`}
+                  to={courseModulesPath(c.id)}
                 >
                   Course details
                 </Link>
