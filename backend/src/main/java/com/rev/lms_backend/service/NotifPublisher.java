@@ -6,7 +6,7 @@ package com.rev.lms_backend.service;
  *
  * Call these inside your own @Transactional method: if your work rolls back,
  * the notification rolls back with it, so students are never told about a grade
- * or enrolment that didn't save.
+ * or enrollment that didn't save.
  */
 public interface NotifPublisher {
 
