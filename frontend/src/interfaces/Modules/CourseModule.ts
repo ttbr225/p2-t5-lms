@@ -1,6 +1,9 @@
 /** @file Defines named course folders and references to their ordered content. */
 
-/** Content stays in its owning feature; this list stores only IDs and order. */
+/** Accepts existing numeric lesson-module IDs and the assessment feature's string module IDs. */
+export type CourseModuleId = string | number;
+
+/** References to the owning features' documents, in display order. */
 export type CourseModuleItem =
   | { kind: "lesson"; lessonId: string }
   | { kind: "assessment"; assessmentId: number }
@@ -12,7 +15,7 @@ export type CourseModuleItem =
  * The items array is the display order, including future assessments/assignments.
  */
 export type CourseModule = {
-  id: number;
+  id: CourseModuleId;
   courseId: number;
   name: string;
   /** Zero-based module position within the course. */

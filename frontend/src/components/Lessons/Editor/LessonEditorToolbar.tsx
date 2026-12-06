@@ -20,9 +20,13 @@ import {
   LuRedo2,
   LuMinus,
 } from "react-icons/lu";
-import { lessonEditorLanguages, normalizeLessonEditorLanguage } from "../../../utils/Lessons/lessonEditorOptions";
+import {
+  lessonEditorLanguages,
+  normalizeLessonEditorLanguage,
+} from "../../../utils/Lessons/lessonEditorOptions";
 import LessonEditorToolbarButton from "./LessonEditorToolbarButton";
 import LessonEditorInsertPanel from "./LessonEditorInsertPanel";
+import LessonToolbarOverflow from "./LessonToolbarOverflow";
 
 /** The Tiptap instance shared with the editable document. */
 type LessonEditorToolbarProps = { editor: Editor };
@@ -61,11 +65,7 @@ export default function LessonEditorToolbar({
 
   return (
     <>
-      <div
-        className="lesson-editor__toolbar"
-        role="group"
-        aria-label="Lesson formatting tools"
-      >
+      <LessonToolbarOverflow>
         <div
           className="lesson-editor__tool-group"
           role="group"
@@ -87,7 +87,7 @@ export default function LessonEditorToolbar({
           </LessonEditorToolbarButton>
         </div>
         <label className="lesson-editor__select-label">
-          Text style
+          <span className="lesson-toolbar-label">Text style</span>
           <select
             aria-label="Text style"
             value={state.block}
@@ -111,7 +111,7 @@ export default function LessonEditorToolbar({
         </label>
         {state.inlineCode ? (
           <label className="lesson-editor__select-label">
-            Inline code language
+            <span className="lesson-toolbar-label">Inline code language</span>
             <select
               aria-label="Inline code language"
               value={state.inlineLanguage}
@@ -279,7 +279,7 @@ export default function LessonEditorToolbar({
             <LuTable aria-hidden="true" />
           </LessonEditorToolbarButton>
         </div>
-      </div>
+      </LessonToolbarOverflow>
       {state.table && (
         <div
           className="lesson-editor__context-tools"
