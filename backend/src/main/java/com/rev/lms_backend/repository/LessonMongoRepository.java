@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Repository;
 import org.springframework.web.server.ResponseStatusException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -69,6 +70,24 @@ public class LessonMongoRepository {
                 }
             }
             return titles;
+        } catch (MongoException error) {
+            throw unavailable();
+        }
+    }
+
+    /** Fetches creation timestamps for the course's listed lessons in one Mongo query. */
+    public Map<String, Instant> findCreationDates(int courseId, List<String> lessonIds) {
+        if (lessonIds.isEmpty()) return Map.of();
+        requireConfigured();
+        try {
+            List<Document> documents = lessons.find(and(eq("class_id", courseId), in("_id", lessonIds), eq("deleted_at", null)))
+                .projection(include("_id", "created_at")).into(new ArrayList<>());
+            Map<String, Instant> dates = new LinkedHashMap<>();
+            for (Document document : documents) {
+                java.util.Date createdAt = document.getDate("created_at");
+                if (createdAt != null) dates.put(document.getString("_id"), createdAt.toInstant());
+            }
+            return dates;
         } catch (MongoException error) {
             throw unavailable();
         }

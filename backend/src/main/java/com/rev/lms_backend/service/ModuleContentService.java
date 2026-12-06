@@ -50,6 +50,7 @@ public class ModuleContentService {
         Map<String, LessonListingSummary> draftSummaries = editing
             ? lessons.findEditorSummaries(courseId, lessonIds) : Map.of();
         Map<String, String> titles = editing ? Map.of() : lessons.findPublishedTitles(courseId, lessonIds);
+        Map<String, java.time.Instant> creationDates = lessons.findCreationDates(courseId, lessonIds);
         Map<String, List<ModuleItemSummary>> grouped = new LinkedHashMap<>();
         for (ModuleSummary header : headers) grouped.put(header.id(), new ArrayList<>());
         for (ModuleItemSummary item : items) {
@@ -69,7 +70,8 @@ public class ModuleContentService {
             // Unpublished/missing lessons and invalid external references do not appear as readable links.
             if (title == null || title.isBlank()) continue;
             group.add(new ModuleItemSummary(item.id(), item.moduleId(), item.kind(), item.lessonId(),
-                item.assessmentId(), item.position(), title, status));
+                item.assessmentId(), item.position(), title, status,
+                "lesson".equals(item.kind()) ? creationDates.get(item.lessonId()) : null));
         }
         List<ModuleSummary> result = headers.stream().map(header -> new ModuleSummary(
             header.id(), header.name(), header.position(), List.copyOf(grouped.get(header.id())))).toList();

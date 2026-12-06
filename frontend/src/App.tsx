@@ -58,14 +58,6 @@ function App() {
             element={<AssessmentDetailPage />}
           />
           <Route path="lessons" element={<LessonListPage />} />
-          {/* Course Paths — shelved until scoped specs are met; restore as the USP.
-          <Route path="course-paths" element={<CurriculumListPage />} />
-          <Route path="course-paths/new" element={<CreateCurriculumPage />} />
-          <Route
-            path="course-paths/:curriculumId"
-            element={<CurriculumDetailPage />}
-          />
-          */}
           <Route path="classes" element={<ClassListPage />} />
           <Route path="classes/:classId" element={<ClassSyllabusPage />} />
           <Route

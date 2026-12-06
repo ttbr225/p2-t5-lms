@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Link } from 'react-router';
 import { LuChevronDown } from 'react-icons/lu';
 
 const lessonListStyles = String.raw`
@@ -116,6 +117,9 @@ const lessonListStyles = String.raw`
 }
 
 .lesson-list__view-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 56px;
   min-height: 32px;
   padding: 0 10px;
@@ -127,6 +131,7 @@ const lessonListStyles = String.raw`
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
+  text-decoration: none;
 }
 
 .lesson-list__view-button:hover,
@@ -227,6 +232,7 @@ export interface LessonListItem {
   Class: string;
   lessonRoute: string;
   dueDate: string | Date | null;
+  createdAt?: string | Date | null;
   totalPoints: number | null;
   earnedPoints?: number | null;
   feedback?: string | null;
@@ -247,14 +253,20 @@ const groupLabels: Record<LessonGroup, string> = {
 };
 
 function getGroup(item: LessonListItem): LessonGroup {
-  if (!item.classStatus) return 'archived';
-  return item.isCompleted ? 'completed' : 'current';
+  if (item.isCompleted) return 'completed';
+  return item.classStatus ? 'current' : 'archived';
 }
 
 function getDueTime(dueDate: LessonListItem['dueDate']): number {
   if (!dueDate) return Number.POSITIVE_INFINITY;
   const timestamp = new Date(dueDate).getTime();
   return Number.isNaN(timestamp) ? Number.POSITIVE_INFINITY : timestamp;
+}
+
+function getCreationTime(createdAt: LessonListItem['createdAt']): number {
+  if (!createdAt) return Number.NEGATIVE_INFINITY;
+  const timestamp = new Date(createdAt).getTime();
+  return Number.isNaN(timestamp) ? Number.NEGATIVE_INFINITY : timestamp;
 }
 
 function formatDueDate(dueDate: LessonListItem['dueDate']): string {
@@ -310,14 +322,14 @@ function LessonRow({
             </details>
           ) : null}
           {showsViewButton ? (
-            <button
-              type="button"
+            <Link
               className="lesson-list__view-button"
               data-lesson-route={item.lessonRoute}
+              to={item.lessonRoute}
               aria-label={`View ${item.name}`}
             >
               View
-            </button>
+            </Link>
           ) : null}
         </div>
       </div>
@@ -335,7 +347,17 @@ export default function LessonList({ items }: LessonListProps) {
 
     items.forEach((item) => grouped[getGroup(item)].push(item));
     Object.values(grouped).forEach((group) =>
-      group.sort((a, b) => getDueTime(b.dueDate) - getDueTime(a.dueDate)),
+      group.sort((a, b) => {
+        const dueA = getDueTime(a.dueDate);
+        const dueB = getDueTime(b.dueDate);
+        const hasDueA = Number.isFinite(dueA);
+        const hasDueB = Number.isFinite(dueB);
+        if (hasDueA && hasDueB) return dueA - dueB;
+        if (hasDueA) return -1;
+        if (hasDueB) return 1;
+        const createdOrder = getCreationTime(b.createdAt) - getCreationTime(a.createdAt);
+        return Number.isNaN(createdOrder) ? 0 : createdOrder;
+      }),
     );
 
     return grouped;
