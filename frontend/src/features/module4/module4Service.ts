@@ -36,21 +36,21 @@ export async function module4Request<T>(path: string, body?: object): Promise<T>
 
     const status = failure.response?.status;
     if (status === 401) {
-      throw new Module4SignInRequired('Your session has expired. Sign in again.');
+      throw new Module4SignInRequired('Your session has expired. Sign in again.', { cause: failure });
     }
     if (status === 403 && path === 'v1/module4/progress') {
-      throw new Error('Sign in with a student account to view enrollment and assessments.');
+      throw new Error('Sign in with a student account to view enrollment and assessments.', { cause: failure });
     }
     if (status === 403 && path.startsWith('v1/module4/teacher')) {
-      throw new Error('Sign in with a teacher account to manage assignments.');
+      throw new Error('Sign in with a teacher account to manage assignments.', { cause: failure });
     }
     if (status === 403) {
-      throw new Error('This action is unavailable for your account or outside the assessment window.');
+      throw new Error('This action is unavailable for your account or outside the assessment window.', { cause: failure });
     }
     if (status === 409) {
-      throw new Error('The request conflicts with the current assignment or attempt limit. Refresh and try again.');
+      throw new Error('The request conflicts with the current assignment or attempt limit. Refresh and try again.', { cause: failure });
     }
-    throw new Error(`The request failed${status ? ` (${status})` : ''}.`);
+    throw new Error(`The request failed${status ? ` (${status})` : ''}.`, { cause: failure });
   }
 }
 

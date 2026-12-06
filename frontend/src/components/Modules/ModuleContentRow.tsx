@@ -28,7 +28,7 @@ type Props = {
   last: boolean;
   onMove: (direction: -1 | 1) => void;
   onDelete?: () => void;
-  destinations: CourseModule[];
+  destinations: Pick<CourseModule, "id" | "name">[];
   onTransfer: (moduleId: CourseModuleId) => void;
   onDragStart: (event: DragEvent<HTMLButtonElement>) => void;
   onDragEnd: () => void;
@@ -81,7 +81,7 @@ export default function ModuleContentRow({
         <p className="learning-content-row__meta">
           <span>{kind}</span>
           {status && (
-            <span className="learning-content-row__status">{status}</span>
+            <span className={`learning-content-row__status learning-content-row__status--${status.toLowerCase().replaceAll(" ", "-")}`}>{status}</span>
           )}
         </p>
       </div>
@@ -112,6 +112,8 @@ export default function ModuleContentRow({
             <Link
               className="learning-button learning-button--secondary learning-button--small learning-button--row-action"
               to={editHref}
+              aria-disabled={disabled}
+              onClick={(event) => { if (disabled) event.preventDefault(); }}
             >
               <LuPencil aria-hidden="true" />
               Edit

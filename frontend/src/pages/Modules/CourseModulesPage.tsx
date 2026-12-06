@@ -1,360 +1,125 @@
-/** @file Coordinates module management, shared dragging, and deletion confirmations. */
-import { useMemo, useRef, useState } from "react";
+/** @file Coordinates real course organization, publication labels, and student preview. */
+import { useRef, useState } from "react";
 import type { DragEvent } from "react";
-import { Link, useLocation, useParams } from "react-router";
-import { LuLayers, LuBookOpen, LuPlus } from "react-icons/lu";
+import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router";
+import { LuBookOpen, LuLayers, LuPlus } from "react-icons/lu";
 import type { Role } from "../../types";
-import type { CourseModuleId } from "../../interfaces/Modules/CourseModule";
-import type { LearningDrag } from "../../features/learningContent/learningContent";
-import { getLearningDemoActor } from "../../features/learningContent/demoActor";
-import {
-  canManageCourse,
-  moduleItemKey,
-  sameModuleId,
-} from "../../features/learningContent/learningContent";
-import { useCourseContent } from "../../features/learningContent/useCourseContent";
-import {
-  createCourseModule,
-  deleteCourseModule,
-  deleteLesson,
-  renameCourseModule,
-  reorderModuleItems,
-  reorderCourseModules,
-  moveLessonToModule,
-} from "../../features/learningContent/learningContentService";
+import type { CourseContentDrag } from "../../interfaces/Modules/CourseContentDrag";
+import { useAuth } from "../../hooks/useAuth";
+import { usePublishedCourseModules } from "../../hooks/usePublishedCourseModules";
+import { toFrontendRole } from "../../utils/toFrontendRole";
+import { getLearningContentErrorMessage } from "../../utils/getLearningContentErrorMessage";
+import { courseModulesPath } from "../../features/learningContent/learningContent";
+import * as management from "../../api/courseManagementApi";
 import CourseModuleCard from "../../components/Modules/CourseModuleCard";
+import PublishedCourseModuleCard from "../../components/Modules/PublishedCourseModuleCard";
 import ModuleNameForm from "../../components/Modules/ModuleNameForm";
 import ConfirmationDialog from "../../components/shared/ConfirmationDialog";
 import "../../styles/Modules/CourseModules.css";
+import "../../styles/Lessons/LessonEditorForm.css";
+import "../../styles/Modules/LessonPublicationStatus.css";
 
-type Confirmation = {
-  title: string;
-  description: string;
-  label: string;
-  action: () => Promise<void>;
-  message: string;
-};
-/** Shows published content to students and course organization tools to demo managers. */
+type Confirmation = { title: string; description: string; label: string; action: () => Promise<void>; message: string };
+
+/** Teachers/admins start in edit mode; preview and student views use published content only. */
 export default function CourseModulesPage({ role }: { role: Role }) {
-  const { courseId: rawId } = useParams();
-  const courseId = Number(rawId);
-  const actor = useMemo(() => getLearningDemoActor(role), [role]);
-  const { data, error, refresh } = useCourseContent(actor, courseId);
-  const queuedDrop = useRef<(() => void) | null>(null);
-  const [pending, setPending] = useState(false);
+  const { courseId: rawId } = useParams(); const courseId = Number(rawId);
+  const { user, loading: authLoading } = useAuth();
+  const [search, setSearch] = useSearchParams();
+  const editing = search.get("view") === "edit" || (!search.get("view") && !!user && user.role !== "STUDENT");
+  const { data, error, loading, refresh } = usePublishedCourseModules(courseId, editing);
   const location = useLocation();
-  const [notice, setNotice] = useState<string>(
-    location.state?.savedMessage ?? "",
-  );
+  const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState("");
-  const [drag, setDrag] = useState<LearningDrag | null>(null);
+  const [notice, setNotice] = useState<string>(location.state?.savedMessage ?? "");
+  const [drag, setDrag] = useState<CourseContentDrag | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
-  const canManage = canManageCourse(actor, courseId);
-  /** Reloads after each successful write, keeping displayed order aligned with storage. */
+  const queuedDrop = useRef<(() => void) | null>(null);
+  const busy = pending || loading;
+  /** A successful mutation triggers a fresh server read; errors remain visible. */
   async function change(action: () => Promise<void>, message: string) {
-    setPending(true);
-    setFailure("");
-    setNotice("");
-    try {
-      await action();
-      await refresh();
-      setNotice(message);
-    } catch (error) {
-      setFailure(
-        error instanceof Error ? error.message : "Could not save this change.",
-      );
-      throw error;
-    } finally {
-      setPending(false);
-    }
+    setPending(true); setFailure(""); setNotice("");
+    try { await action(); refresh(); setNotice(message); }
+    catch (error) { setFailure(getLearningContentErrorMessage(error, "save")); throw error; }
+    finally { setPending(false); }
   }
-  /** Catches errors for ordinary buttons; failed operations stay visible on the page. */
-  function perform(action: () => Promise<void>, message: string) {
-    void change(action, message).catch(() => {});
-  }
-  /** Opens a custom confirmation; no data changes until its Delete button is selected. */
-  function confirm(request: Confirmation) {
-    setFailure("");
-    setConfirmation(request);
-  }
-  /** Keeps a failed delete dialog open so its error can be read or retried. */
+  /** Handles ordinary buttons without an unhandled promise rejection. */
+  function perform(action: () => Promise<void>, message: string) { void change(action, message).catch(() => {}); }
+  /** Keeps a failed deletion dialog open and leaves the stored content untouched on refusal. */
   async function confirmDelete() {
-    if (!confirmation || pending) return;
-    try {
-      await change(confirmation.action, confirmation.message);
-      setConfirmation(null);
-    } catch {
-      /* change already displays the error. */
+    if (!confirmation || busy) return;
+    try { await change(confirmation.action, confirmation.message); setConfirmation(null); } catch { /* Displayed by change. */ }
+  }
+  /** Moves complete modules using the existing server IDs. */
+  function moveModule(sourceId: string, targetId: string) {
+    if (!data || sourceId === targetId || busy) return;
+    const ids = data.modules.map((module) => module.id); const from = ids.indexOf(sourceId); const to = ids.indexOf(targetId);
+    if (from < 0 || to < 0) return; const [id] = ids.splice(from, 1); ids.splice(to, 0, id);
+    perform(() => management.reorderModules(courseId, ids), "Module order saved.");
+  }
+  /** Defers the write until native dragend so React does not remove the active handle early. */
+  function startDrag(event: DragEvent<HTMLButtonElement>, source: CourseContentDrag) {
+    if (busy || !data?.canManage) { event.preventDefault(); return; }
+    queuedDrop.current = null; event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", JSON.stringify(source)); setDrag(source);
+  }
+  /** Applies one queued operation after the browser completes its drag gesture. */
+  function finishDrag() { const action = queuedDrop.current; queuedDrop.current = null; setDrag(null); action?.(); }
+  /** Reorders mixed rows, or moves a lesson between modules without copying it. */
+  function dropItem(targetId: string, index: number) {
+    if (!data || drag?.kind !== "item" || busy) return;
+    const source = data.modules.find((module) => module.id === drag.moduleId); if (!source) return;
+    if (drag.lessonId) {
+      const lessonId = drag.lessonId;
+      perform(() => management.moveLesson(courseId, lessonId, source.id, targetId, index), "Lesson order saved.");
+    } else if (source.id === targetId) {
+      const ids = source.items.map((item) => item.id); const from = ids.indexOf(drag.itemId); if (from < 0) return;
+      const [id] = ids.splice(from, 1); ids.splice(from < index ? index - 1 : index, 0, id);
+      perform(() => management.reorderItems(courseId, source.id, ids), "Content order saved.");
     }
   }
-  /** Moves a complete module, including all of its content references. */
-  function moveModule(sourceId: CourseModuleId, targetId: CourseModuleId) {
-    if (!data || sameModuleId(sourceId, targetId)) return;
-    const ids = data.modules.map((module) => module.id);
-    const from = ids.findIndex((id) => sameModuleId(id, sourceId));
-    const to = ids.findIndex((id) => sameModuleId(id, targetId));
-    if (from < 0 || to < 0) return;
-    const [id] = ids.splice(from, 1);
-    ids.splice(to, 0, id);
-    perform(
-      () => reorderCourseModules(actor, courseId, ids),
-      "Module order saved.",
-    );
-  }
-  /** Shares the source across cards. Only the handle is draggable, so text remains selectable. */
-  function startDrag(
-    event: DragEvent<HTMLButtonElement>,
-    source: LearningDrag,
-  ) {
-    if (pending || !canManage) return;
-    queuedDrop.current = null;
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", JSON.stringify(source));
-    setDrag(source);
-  }
-  /** Applies a queued drop after native dragend, while the original handle still exists. */
-  function finishDrag() {
-    const action = queuedDrop.current;
-    queuedDrop.current = null;
-    setDrag(null);
-    action?.();
-  }
-  /** Reorders any item locally; only lessons may move between modules owned by Module 3. */
-  function dropItem(targetId: CourseModuleId, index: number) {
-    if (!data || drag?.kind !== "item" || pending) return;
-    const source = data.modules.find((module) =>
-      sameModuleId(module.id, drag.moduleId),
-    );
-    if (!source) return;
-    if (drag.reference.kind === "lesson") {
-      const lessonId = drag.reference.lessonId;
-      perform(
-        () =>
-          moveLessonToModule(
-            actor,
-            courseId,
-            source.id,
-            targetId,
-            lessonId,
-            index,
-          ),
-        sameModuleId(source.id, targetId)
-          ? "Content order saved."
-          : "Lesson moved to its new module.",
-      );
-    } else if (sameModuleId(source.id, targetId)) {
-      const items = [...source.items];
-      const from = items.findIndex(
-        (item) => moduleItemKey(item) === moduleItemKey(drag.reference),
-      );
-      if (from < 0) return;
-      const [item] = items.splice(from, 1);
-      items.splice(
-        Math.min(from < index ? index - 1 : index, items.length),
-        0,
-        item,
-      );
-      perform(
-        () => reorderModuleItems(actor, courseId, source.id, items),
-        "Content order saved.",
-      );
-    }
-  }
-  return (
-    <main className="learning-page learning-course-page">
-      <div className="learning-container">
-        <nav aria-label="Course navigation">
-          <Link className="learning-back" to={`/${role}/dashboard`}>
-            ← Back to courses
-          </Link>
-        </nav>
-        <header className="learning-page__header learning-course-hero">
-          <div>
-            <p className="learning-eyebrow">
-              Course {courseId} · Learning content
-            </p>
-            <h1>{data?.courseTitle ?? "Course modules"}</h1>
-            <p>
-              {canManage
-                ? "Build a clear path from the first lesson to the final practice."
-                : "Your next discovery starts with a lesson."}
-            </p>
-          </div>
-          <span className="learning-hero-symbol" aria-hidden="true">
-            <LuLayers />
-          </span>
-        </header>
-        <p className="learning-demo-note">
-          Browser demo: changes are saved in this browser.{" "}
-          {role === "teacher" ? "This demo teacher manages course 8." : ""}
-        </p>
-        {error && (
-          <p className="learning-error" role="alert">
-            {error}
-          </p>
-        )}
-        {failure && !confirmation && (
-          <p className="learning-error" role="alert">
-            {failure}
-          </p>
-        )}
-        <p className="learning-notice" role="status">
-          {notice}
-        </p>
-        {!data && !error && <p role="status">Loading modules…</p>}
-        {data && (
-          <>
-            <div className="learning-course-overview">
-              <div>
-                <LuLayers aria-hidden="true" />
-                <strong>
-                  {
-                    data.modules.filter(
-                      (module) =>
-                        canManage ||
-                        module.items.some(
-                          (item) =>
-                            item.kind !== "lesson" ||
-                            data.lessons.some(
-                              (record) => record.draft.id === item.lessonId,
-                            ),
-                        ),
-                    ).length
-                  }
-                </strong>
-                <span>Modules</span>
-              </div>
-              <div>
-                <LuBookOpen aria-hidden="true" />
-                <strong>{data.lessons.length}</strong>
-                <span>{canManage ? "Lessons" : "Published lessons"}</span>
-              </div>
-            </div>
-            {canManage && (
-              <section className="learning-create" aria-label="Create module">
-                <div className="learning-create__heading">
-                  <span>
-                    <LuPlus aria-hidden="true" />
-                  </span>
-                  <div>
-                    <h2>Add a module</h2>
-                    <p>Give the next part of your course a home.</p>
-                  </div>
-                </div>
-                <ModuleNameForm
-                  label="New module name"
-                  submitLabel="Create module"
-                  onSubmit={(name) =>
-                    change(
-                      () => createCourseModule(actor, courseId, name),
-                      "Module created.",
-                    )
-                  }
-                />
-              </section>
-            )}
-            <div className="learning-module-list" aria-busy={pending}>
-              {data.modules.map((module, index) => (
-                <CourseModuleCard
-                  key={module.id}
-                  number={index + 1}
-                  module={module}
-                  content={data}
-                  actor={actor}
-                  canManage={canManage}
-                  pending={pending}
-                  first={index === 0}
-                  last={index === data.modules.length - 1}
-                  drag={drag}
-                  onStartDrag={startDrag}
-                  onEndDrag={finishDrag}
-                  onDropModule={() => {
-                    if (drag?.kind === "module") {
-                      const sourceId = drag.moduleId;
-                      queuedDrop.current = () =>
-                        moveModule(sourceId, module.id);
-                    }
-                  }}
-                  onDropItem={(position) => {
-                    queuedDrop.current = () => dropItem(module.id, position);
-                  }}
-                  onMoveModule={(direction) =>
-                    moveModule(module.id, data.modules[index + direction].id)
-                  }
-                  onRename={(name) =>
-                    change(
-                      () =>
-                        renameCourseModule(actor, courseId, module.id, name),
-                      "Module renamed.",
-                    )
-                  }
-                  onDeleteModule={() =>
-                    confirm({
-                      title: "Delete this module?",
-                      description: `“${module.name}” is empty and will be removed from this course.`,
-                      label: "Delete module",
-                      action: () =>
-                        deleteCourseModule(actor, courseId, module.id),
-                      message: "Module deleted.",
-                    })
-                  }
-                  onDeleteLesson={(id, title) =>
-                    confirm({
-                      title: "Delete this lesson?",
-                      description: `“${title}” and its saved draft and published version will be removed. This cannot be undone.`,
-                      label: "Delete lesson",
-                      action: () =>
-                        deleteLesson(actor, courseId, module.id, id),
-                      message: "Lesson deleted.",
-                    })
-                  }
-                  onReorder={(items) =>
-                    perform(
-                      () =>
-                        reorderModuleItems(actor, courseId, module.id, items),
-                      "Content order saved.",
-                    )
-                  }
-                  onTransfer={(id, target) =>
-                    perform(
-                      () =>
-                        moveLessonToModule(
-                          actor,
-                          courseId,
-                          module.id,
-                          target,
-                          id,
-                        ),
-                      "Lesson moved to its new module.",
-                    )
-                  }
-                />
-              ))}
-            </div>
-            {!canManage &&
-              !data.lessons.length &&
-              !data.externalItems.length && (
-                <p className="learning-empty">
-                  No published content is available yet.
-                </p>
-              )}
-          </>
-        )}
+  if (authLoading) return <p role="status">Checking your account…</p>;
+  if (!user) return <Navigate to="/login" replace />;
+  const actualRole = toFrontendRole(user.role);
+  if (actualRole !== role || editing && user.role === "STUDENT") return <Navigate to={courseModulesPath(actualRole, courseId)} replace />;
+  const modules = data?.modules.filter((module) => editing || module.items.length > 0) ?? [];
+  const lessonCount = modules.reduce((sum, module) => sum + module.items.filter((item) => item.kind === "lesson").length, 0);
+  return <main className="learning-page learning-course-page"><div className="learning-container">
+    <nav aria-label="Course navigation"><Link className="learning-back" to={`/${actualRole}/dashboard`}>← Back to courses</Link></nav>
+    <header className="learning-page__header learning-course-hero"><div>
+      <p className="learning-eyebrow">Course {courseId} · Learning content</p><h1>{data?.courseTitle ?? "Course modules"}</h1>
+      <p>{editing ? "Organize the next steps in your course." : "Build your understanding, one lesson at a time."}</p>
+    </div><span className="learning-hero-symbol" aria-hidden="true"><LuLayers /></span></header>
+    {data?.canManage && <div className="lesson-form__view-controls" role="group" aria-label="Course view">
+      <button type="button" className="learning-button learning-button--secondary" aria-pressed={editing} disabled={busy} onClick={() => setSearch({ view: "edit" })}>Edit mode</button>
+      <button type="button" className="learning-button learning-button--secondary" aria-pressed={!editing} disabled={busy} onClick={() => setSearch({ view: "preview" })}>Student preview</button>
+    </div>}
+    {loading && <p role="status">Loading modules…</p>}
+    {error && <p className="learning-error" role="alert">{error}</p>}
+    {failure && !confirmation && <p className="learning-error" role="alert">{failure}</p>}
+    <p className="learning-notice" role="status">{notice}</p>
+    {data && !loading && !error && <>
+      <div className="learning-course-overview"><div><LuLayers aria-hidden="true" /><strong>{modules.length}</strong><span>Modules</span></div>
+        <div><LuBookOpen aria-hidden="true" /><strong>{lessonCount}</strong><span>{editing ? "Lessons" : "Published lessons"}</span></div></div>
+      {editing && data.canManage && <section className="learning-create" aria-label="Create module">
+        <div className="learning-create__heading"><span><LuPlus aria-hidden="true" /></span><div><h2>Add a module</h2><p>Give the next part of your course a home.</p></div></div>
+        <ModuleNameForm label="New module name" submitLabel="Create module" onSubmit={(name) => change(() => management.createModule(courseId, name), "Module created.")} />
+      </section>}
+      <div className="learning-module-list" aria-busy={pending}>{modules.map((module, index) => editing && data.canManage ?
+        <CourseModuleCard key={module.id} module={module} modules={data.modules} number={index + 1} courseId={courseId} role={actualRole}
+          pending={pending} first={index === 0} last={index === modules.length - 1} drag={drag} onStartDrag={startDrag} onEndDrag={finishDrag}
+          onDropModule={() => { if (drag?.kind === "module") { const sourceId = drag.moduleId; queuedDrop.current = () => moveModule(sourceId, module.id); } }}
+          onDropItem={(position) => { queuedDrop.current = () => dropItem(module.id, position); }}
+          onMoveModule={(direction) => moveModule(module.id, modules[index + direction].id)}
+          onRename={(name) => change(() => management.renameModule(courseId, module.id, name), "Module renamed.")}
+          onDeleteModule={() => { setFailure(""); setConfirmation({ title: "Delete this module?", description: `“${module.name}” is empty and will be removed.`, label: "Delete module", action: () => management.deleteModule(courseId, module.id), message: "Module deleted." }); }}
+          onDeleteLesson={(id, title) => { setFailure(""); setConfirmation({ title: "Delete this lesson?", description: `“${title}” will be removed from this course and will no longer be available to students.`, label: "Delete lesson", action: () => management.deleteLesson(courseId, id), message: "Lesson deleted." }); }}
+          onReorder={(ids) => perform(() => management.reorderItems(courseId, module.id, ids), "Lesson order saved.")}
+          onTransfer={(id, target) => perform(() => management.moveLesson(courseId, id, module.id, target), "Lesson moved to its new module.")} /> :
+        <PublishedCourseModuleCard key={module.id} module={module} number={index + 1} courseId={courseId} role={actualRole} />)}
       </div>
-      {confirmation && (
-        <ConfirmationDialog
-          title={confirmation.title}
-          description={confirmation.description}
-          confirmLabel={confirmation.label}
-          pending={pending}
-          error={failure}
-          onCancel={() => {
-            setConfirmation(null);
-            setFailure("");
-          }}
-          onConfirm={() => void confirmDelete()}
-        />
-      )}
-    </main>
-  );
+      {!modules.length && <p className="learning-empty">{editing ? "No modules have been added yet." : "No published content is available yet."}</p>}
+    </>}
+  </div>{confirmation && <ConfirmationDialog title={confirmation.title} description={confirmation.description} confirmLabel={confirmation.label}
+    pending={pending} error={failure} onCancel={() => { setConfirmation(null); setFailure(""); }} onConfirm={() => void confirmDelete()} />}</main>;
 }
