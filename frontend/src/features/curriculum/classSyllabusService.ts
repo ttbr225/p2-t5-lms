@@ -1,11 +1,9 @@
-import { courses } from '../../data/courses';
+import type { Course } from '../../types';
 import type {
   ClassSyllabus,
   SyllabusAssignment,
   SyllabusLesson,
 } from './classSyllabus';
-
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 
 /** Lesson phases cycled to give a generated syllabus a little texture. */
 const LESSON_PHASES = [
@@ -30,11 +28,8 @@ const ASSIGNMENT_BLUEPRINT: ReadonlyArray<Omit<SyllabusAssignment, 'id'>> = [
 
 const MAX_LESSONS_SHOWN = 10;
 
-/** Builds a deterministic mock syllabus from a class's catalog data. */
-function buildMockSyllabus(classId: number): ClassSyllabus | null {
-  const course = courses.find((c) => c.id === classId);
-  if (!course) return null;
-
+/** Builds the current syllabus preview from the class's catalog data. */
+function buildSyllabus(course: Course): ClassSyllabus {
   const shown = Math.min(course.lessons, MAX_LESSONS_SHOWN);
   const lessons: SyllabusLesson[] = Array.from({ length: shown }, (_, i) => ({
     id: i + 1,
@@ -50,7 +45,7 @@ function buildMockSyllabus(classId: number): ClassSyllabus | null {
   const totalPoints = assignments.reduce((sum, a) => sum + a.points, 0);
 
   return {
-    class_id: classId,
+    class_id: course.id,
     lessonCount: course.lessons,
     totalPoints,
     lessons,
@@ -59,14 +54,10 @@ function buildMockSyllabus(classId: number): ClassSyllabus | null {
 }
 
 /**
- * Loads a class's syllabus. Mock by default; set VITE_USE_MOCK=false to call the
- * backend. Resolves to null when the class id is unknown (drives a not-found view).
+ * Builds a class's syllabus preview. The backend does not expose a syllabus
+ * endpoint yet, so use the already-loaded catalog record instead of requesting
+ * a route that would return 404.
  */
-export async function getClassSyllabus(classId: number): Promise<ClassSyllabus | null> {
-  if (USE_MOCK) return Promise.resolve(buildMockSyllabus(classId));
-
-  const res = await fetch(`/api/classes/${classId}/syllabus`);
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`Failed to load syllabus (${res.status})`);
-  return (await res.json()) as ClassSyllabus;
+export function getClassSyllabus(course: Course): ClassSyllabus {
+  return buildSyllabus(course);
 }

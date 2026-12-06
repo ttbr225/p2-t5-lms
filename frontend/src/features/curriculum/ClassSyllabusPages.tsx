@@ -115,16 +115,16 @@ function ClassSyllabusContent({ id }: { id: number }) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getCourses(), getClassSyllabus(id)])
-      .then(([allCourses, found]) => {
+    getCourses()
+      .then((allCourses) => {
         if (!active) return;
         const match = allCourses.find((c) => c.id === id);
-        if (!match || !found) {
+        if (!match) {
           setNotFound(true);
           return;
         }
         setCourse(match);
-        setSyllabus(found);
+        setSyllabus(getClassSyllabus(match));
       })
       .catch((failure: Error) => {
         if (active) setError(failure.message);
