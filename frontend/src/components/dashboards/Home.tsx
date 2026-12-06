@@ -107,7 +107,7 @@ const visible = filtered.slice((page - 1) * perPage, page * perPage);
 const navigate = useNavigate();
 const handleExplore = () => navigate('/dashboard/enrollment');
 const handleCreate = () => null; //Create courses logic here
-const handleRequests = () => navigate('/admin');
+const handleRequests = () => navigate('/dashboard/management');
 
 return(
     <section>
@@ -184,7 +184,6 @@ return(
               <CourseCard
                 key={course.id}
                 course={course}
-                role={role}
               />
             ))}
             {visible.length === 0 && <p className="state">No courses match your filters.</p>}

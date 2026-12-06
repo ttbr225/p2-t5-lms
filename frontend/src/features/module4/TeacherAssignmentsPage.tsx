@@ -9,7 +9,7 @@ import { useModule4Data } from './useModule4Data';
 import './module4.css';
 
 const api = 'v1/module4/teacher';
-const page = '/teacher/dashboard/assignments';
+const page = '/dashboard/assignments';
 
 interface Course { id: number; title: string }
 interface Assignment {
