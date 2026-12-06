@@ -104,7 +104,7 @@ CREATE TABLE IF NOT EXISTS `notifications` (
     `target_user_id` INT NULL,
     `target_class_id` INT NULL,
     `target_role` ENUM('STUDENT', 'TEACHER', 'ADMIN') CHARACTER SET ascii COLLATE ascii_bin NULL,
-    `created_by` INT NULL COMMENT 'NULL for system notifications (grades, enrolment)',
+    `created_by` INT NULL COMMENT 'NULL for system notifications (grades, enrollment)',
     `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (`notification_id`),
     KEY `idx_notifications_creator` (`created_by`),
