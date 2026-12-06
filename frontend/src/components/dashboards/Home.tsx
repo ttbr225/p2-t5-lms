@@ -83,7 +83,7 @@ const visible = filtered.slice((page - 1) * perPage, page * perPage);
 const navigate = useNavigate();
 const handleExplore = () => navigate('/dashboard/enrollment');
 const handleCreate = () => null; //Create courses logic here
-const handleRequests = () => null; //Requests screen for admins
+const handleRequests = () => navigate('/admin');
 
 return(
     <section>
@@ -93,7 +93,7 @@ return(
             </div>
             <div className = "header-actions">
                 {role === 'admin' && (
-                    <button className="btn btn-primary" onClick={handleRequests}>Requests</button>
+                    <button className="btn btn-primary" onClick={handleRequests}>Administrator Tools</button>
                 )}
                 {role === 'student' && (
                    <button className="btn btn-primary" onClick={handleExplore}>Enroll</button>

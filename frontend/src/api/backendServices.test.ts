@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AxiosResponse } from 'axios';
 import api from './axios';
 import { curriculumAPIService } from './CurriculumAPIService';
+import { adminAPIService } from './AdminAPIService';
 import type { CourseApiResponse } from './CourseAPIService';
 import type { NewCurriculum } from '../features/curriculum/curriculum';
 import { getCourseCatalog, getCourses } from '../services/courseService';
@@ -115,5 +116,50 @@ describe('curriculum API', () => {
 
     expect(get).toHaveBeenCalledWith('curricula');
     expect(post).toHaveBeenCalledWith('curricula', input);
+  });
+});
+
+describe('admin API', () => {
+  it('loads the dashboard and creates administrator accounts through admin routes', async () => {
+    const dashboard = {
+      metrics: {
+        totalUsers: 4,
+        students: 2,
+        teachers: 1,
+        admins: 1,
+        classes: 3,
+        enrollments: 5,
+        assessments: 2,
+        reviews: 1,
+        notifications: 2,
+        httpRequestsSinceStartup: 12,
+      },
+      trafficEndpoints: [],
+      auditEvents: [],
+    };
+    const get = vi.spyOn(api, 'get').mockResolvedValue(response(dashboard));
+    const post = vi.spyOn(api, 'post').mockResolvedValue(response({
+      userId: 7,
+      firstName: 'New',
+      lastName: 'Admin',
+      email: 'new.admin@example.com',
+      role: 'ADMIN',
+    }));
+
+    await adminAPIService.getDashboard();
+    await adminAPIService.createAdmin({
+      firstName: 'New',
+      lastName: 'Admin',
+      email: 'new.admin@example.com',
+      password: 'Passw0rd!',
+    });
+
+    expect(get).toHaveBeenCalledWith('admin/dashboard');
+    expect(post).toHaveBeenCalledWith('admin/admins', {
+      firstName: 'New',
+      lastName: 'Admin',
+      email: 'new.admin@example.com',
+      password: 'Passw0rd!',
+    });
   });
 });
