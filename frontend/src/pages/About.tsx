@@ -1,11 +1,9 @@
 
 
+import { Navigate } from "react-router";
+
 function About() {
-    return (
-        <div className="flex flex-col justify-center h-screen w-full text-center">
-            <h1>Welcome!</h1>  
-        </div>
-    );
+    return <Navigate to="/login" replace />;
 }
 
 export default About;

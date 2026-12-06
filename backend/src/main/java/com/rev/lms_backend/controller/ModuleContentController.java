@@ -87,7 +87,8 @@ public class ModuleContentController {
                                                                             editing
                                                                                     ? a
                                                                                             .publicationStatus()
-                                                                                    : "");
+                                                                                    : "",
+                                                                            item.createdAt());
                                                                 })
                                                         .toList()))
                         .toList();
