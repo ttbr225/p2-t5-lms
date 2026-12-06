@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { getReviewsByClassId } from "../../api/ReviewAPIService";
 import Review from "./Review";
+import { getVisiblePageNumbers } from "./reviewPagination";
 import type { ReviewData } from "./Review";
 
 const MAX_REVIEWS_PER_PAGE = 3;
@@ -110,12 +111,12 @@ function ReviewGrid({ classId }: { classId: number }) {
     };
 
     return (
-        <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "20px" }}>
+        <div style={{ margin: "0 auto", padding: "20px" }}>
             <div
                 ref={reviewGridRef}
                 style={{
                     display: "grid",
-                    gridTemplateColumns: `repeat(auto-fit, minmax(${REVIEW_CARD_MIN_WIDTH}px, 1fr))`,
+                    gridTemplateColumns: `repeat(auto-fill, minmax(max(${REVIEW_CARD_MIN_WIDTH}px, 25vw), 1fr))`,
                     gap: `${REVIEW_GRID_GAP}px`,
                 }}
             >
@@ -123,6 +124,7 @@ function ReviewGrid({ classId }: { classId: number }) {
                     <Review
                         key={`${review.userId}-${review.classId}`}
                         initialReview={review}
+                        expandToGrid={reviewsPerPage < MAX_REVIEWS_PER_PAGE}
                     />
                 ))}
             </div>
@@ -149,30 +151,44 @@ function ReviewGrid({ classId }: { classId: number }) {
                     >
                         &larr;
                     </button>
-                    {Array.from(
-                        { length: totalPages },
-                        (_, index) => index + 1
-                    ).map((pageNumber) => (
-                        <button
-                            key={pageNumber}
-                            type="button"
-                            aria-label={`Page ${pageNumber}`}
-                            aria-current={pageNumber === page ? "page" : undefined}
-                            disabled={pageNumber === page}
-                            onClick={() => setPage(pageNumber)}
-                            style={{
-                                ...pageButtonStyle,
-                                backgroundColor:
-                                    pageNumber === page ? "#2563eb" : "white",
-                                borderColor:
-                                    pageNumber === page ? "#2563eb" : "#ddd",
-                                color: pageNumber === page ? "white" : "#374151",
-                                fontWeight: pageNumber === page ? 600 : 400,
-                            }}
-                        >
-                            {pageNumber}
-                        </button>
-                    ))}
+                    {getVisiblePageNumbers(page, totalPages).map(
+                        (pageNumber, index, pageNumbers) => (
+                            <Fragment key={pageNumber}>
+                                {index > 0 &&
+                                    pageNumber - pageNumbers[index - 1] > 1 && (
+                                        <span aria-hidden="true">...</span>
+                                    )}
+                                <button
+                                    type="button"
+                                    aria-label={`Page ${pageNumber}`}
+                                    aria-current={
+                                        pageNumber === page ? "page" : undefined
+                                    }
+                                    disabled={pageNumber === page}
+                                    onClick={() => setPage(pageNumber)}
+                                    style={{
+                                        ...pageButtonStyle,
+                                        backgroundColor:
+                                            pageNumber === page
+                                                ? "#2563eb"
+                                                : "white",
+                                        borderColor:
+                                            pageNumber === page
+                                                ? "#2563eb"
+                                                : "#ddd",
+                                        color:
+                                            pageNumber === page
+                                                ? "white"
+                                                : "#374151",
+                                        fontWeight:
+                                            pageNumber === page ? 600 : 400,
+                                    }}
+                                >
+                                    {pageNumber}
+                                </button>
+                            </Fragment>
+                        )
+                    )}
                     <button
                         type="button"
                         aria-label="Next page"

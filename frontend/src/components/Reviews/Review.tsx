@@ -31,6 +31,7 @@ export interface ReviewData {
 
 interface ReviewProps {
     initialReview?: ReviewData;
+    expandToGrid?: boolean;
 }
 
 const defaultReview: ReviewData = {
@@ -52,7 +53,10 @@ const defaultReview: ReviewData = {
     userReaction: null,
 };
 
-function Review({ initialReview = defaultReview }: ReviewProps) {
+function Review({
+    initialReview = defaultReview,
+    expandToGrid = false,
+}: ReviewProps) {
     const [review, setReview] = useState<ReviewData>(initialReview);
     const [updatingReaction, setUpdatingReaction] = useState(false);
     const [reactionError, setReactionError] = useState<string | null>(null);
@@ -94,7 +98,7 @@ function Review({ initialReview = defaultReview }: ReviewProps) {
     return (
         <div
             style={{
-                width: "max(25vw, 350px)",
+                width: expandToGrid ? "100%" : "max(350px, 25vw)",
                 boxSizing: "border-box",
                 margin: "0 auto",
                 padding: "20px",
