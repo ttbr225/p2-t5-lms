@@ -3,7 +3,6 @@ import { useState } from "react";
 import type { DragEvent } from "react";
 import { Link } from "react-router";
 import { LuArrowDown, LuArrowUp, LuGripVertical, LuLayers, LuPencil, LuPlus, LuTrash2 } from "react-icons/lu";
-import type { Role } from "../../types";
 import type { PublishedCourseModule } from "../../interfaces/Modules/PublishedCourseModule";
 import type { CourseContentDrag } from "../../interfaces/Modules/CourseContentDrag";
 import { lessonEditorPath } from "../../features/learningContent/learningContent";
@@ -12,7 +11,7 @@ import ModuleNameForm from "./ModuleNameForm";
 import ModuleContentRow from "./ModuleContentRow";
 
 type Props = {
-  module: PublishedCourseModule; modules: PublishedCourseModule[]; number: number; courseId: number; role: Role;
+  module: PublishedCourseModule; modules: PublishedCourseModule[]; number: number; courseId: number;
   pending: boolean; first: boolean; last: boolean; drag: CourseContentDrag | null;
   onStartDrag: (event: DragEvent<HTMLButtonElement>, source: CourseContentDrag) => void;
   onEndDrag: () => void; onDropModule: () => void; onDropItem: (index: number) => void;
@@ -22,7 +21,7 @@ type Props = {
 };
 
 /** Coordinates native dragging while button/menu alternatives use the same save operations. */
-export default function CourseModuleCard({ module, modules, number, courseId, role, pending, first, last, drag,
+export default function CourseModuleCard({ module, modules, number, courseId, pending, first, last, drag,
   onStartDrag, onEndDrag, onDropModule, onDropItem, onMoveModule, onRename, onDeleteModule, onDeleteLesson,
   onReorder, onTransfer }: Props) {
   const [renaming, setRenaming] = useState(false);
@@ -68,7 +67,7 @@ export default function CourseModuleCard({ module, modules, number, courseId, ro
           </div>
           <div className="learning-module__action-buttons">
             <Link className="learning-button learning-button--create learning-button--small learning-button--module-action"
-              to={lessonEditorPath(role, courseId, module.id)} aria-disabled={pending} onClick={(event) => { if (pending) event.preventDefault(); }}><LuPlus aria-hidden="true" />Add lesson</Link>
+              to={lessonEditorPath(courseId, module.id)} aria-disabled={pending} onClick={(event) => { if (pending) event.preventDefault(); }}><LuPlus aria-hidden="true" />Add lesson</Link>
             <button type="button" className="learning-button learning-button--create learning-button--small learning-button--module-action" disabled
               title="Assignment creation will be connected with the assessment feature."><LuPlus aria-hidden="true" />Add assignment</button>
             <button type="button" className="learning-button learning-button--secondary learning-button--small learning-button--module-action" disabled={pending} onClick={() => setRenaming(true)}><LuPencil aria-hidden="true" />Rename</button>
@@ -79,7 +78,7 @@ export default function CourseModuleCard({ module, modules, number, courseId, ro
       </header>
       {module.items.length ? <ol className="learning-module__items">
         {module.items.map((item, index) => {
-          const href = item.kind === "lesson" && item.lessonId ? lessonEditorPath(role, courseId, module.id, item.lessonId)
+          const href = item.kind === "lesson" && item.lessonId ? lessonEditorPath(courseId, module.id, item.lessonId)
             : item.assessmentId !== null ? assessmentPath(item.assessmentId) : undefined;
           return <li key={item.id} data-item-id={item.id} className={over === item.id && drag ? "is-drop-target" : ""}
             onDragOver={(event) => { if (acceptsItem) { event.preventDefault(); event.stopPropagation(); event.dataTransfer.dropEffect = "move"; setOver(item.id); } }}

@@ -88,7 +88,7 @@ The import matches MongoDB `assignments_id` and `class_id` to the existing MySQL
 
 The teacher assignment workflow requires MongoDB mode. Use the existing MySQL schema and Module 4 migration, set `LMS_MONGO_URI`, and keep `LMS_MONGO_IMPORT_QUESTIONS=false` after the one-time import. Spring Boot fills missing `start_at`, `due_by`, and `module_id` fields on previously imported documents from the corresponding MySQL class and assessment. For existing quizzes, the default window is the class dates in UTC, with the due date inclusive through the end of the day.
 
-1. Open `/teacher/dashboard/assignments` and sign in with a teacher account that owns a class in MySQL.
+1. Open `/dashboard/assignments` and sign in with a teacher account that owns a class in MySQL.
 2. Select the class and add multiple-choice questions to its reusable `question_bank` collection. Select questions from that bank to create an assignment. Enter a module ID agreed on with the Curriculum team and the opening and closing times in your local time zone.
 3. Click an assignment to view its enrolled students. The first submitted attempt marks a student as completed. Each submitted attempt can have feedback.
 4. Sign in as an enrolled student under `/dashboard/assessments`. The assessment is open only during its scheduled window. Results show points, a percentage, and teacher feedback when present.

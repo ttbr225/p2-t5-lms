@@ -125,7 +125,7 @@ export default function LessonEditorForm({
       if (onSave) await onSave(lesson, publish);
       else await saveLesson(actor, courseId, lesson.moduleId, lesson, publish);
       setSavedSignature(JSON.stringify({ draft, enabled }));
-      navigate(courseModulesPath(actor.role, courseId) + (onSave ? "?view=edit" : ""), {
+      navigate(courseModulesPath(courseId) + (onSave ? "?view=edit" : ""), {
         replace: isNew,
         state: { savedMessage: publish ? "Lesson published." : "Draft saved." },
       });
@@ -140,7 +140,7 @@ export default function LessonEditorForm({
   /** Returns to the containing course without silently discarding a draft. */
   function leave() {
     if (!dirty || window.confirm("Leave without saving your lesson changes?"))
-      navigate(courseModulesPath(actor.role, courseId) + (onSave ? "?view=edit" : ""));
+      navigate(courseModulesPath(courseId) + (onSave ? "?view=edit" : ""));
   }
   return (
     <main

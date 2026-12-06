@@ -58,6 +58,11 @@ function App() {
             path="assessments/:assessmentId"
             element={<AssessmentPage />}
           />
+          <Route path="assignments" element={<TeacherAssignmentsPage />} />
+          <Route
+            path="assignments/:assignmentId"
+            element={<TeacherAssignmentRoster />}
+          />
           <Route path="lessons" element={<LessonListPage />} />
           <Route path="course-paths" element={<CurriculumListPage />} />
           <Route path="course-paths/new" element={<CreateCurriculumPage />} />
@@ -83,61 +88,30 @@ function App() {
           />
         </Route>
 
-        <Route path="/student/dashboard" element={<DashboardPage />}>
-          <Route index element={<CourseManager />} />
-        </Route>
+        <Route path="/dashboard/management" element={<AdminPage />} />
 
-        <Route path="/teacher/dashboard" element={<DashboardPage teacher />}>
-          <Route index element={<CourseManager />} />
-          <Route path="assignments" element={<TeacherAssignmentsPage />} />
-          <Route
-            path="assignments/:assignmentId"
-            element={<TeacherAssignmentRoster />}
-          />
-        </Route>
-
-        <Route path="/admin/dashboard" element={<DashboardPage />}>
-          <Route index element={<CourseManager />} />
-        </Route>
-        <Route path="/admin" element={<AdminPage />} />
-
-        <Route
-          path="/student/notifications"
-          element={<NotifcationsPage />}
-        />
-        <Route
-          path="/teacher/notifications"
-          element={<NotifcationsPage />}
-        />
-        <Route
-          path="/admin/notifications"
-          element={<NotifcationsPage />}
-        />
+        <Route path="/notifications" element={<NotifcationsPage />} />
 
         <Route path="/lesson-preview" element={<LessonPreviewPage />} />
         <Route path="/lesson-editor-demo" element={<Temp_LessonEditorPage />} />
         <Route path="/module3-demo" element={<ModuleDemoPage />} />
 
-        {(["student", "teacher", "admin"] as const).map((role) => (
-          <Route key={role}>
-            <Route
-              path={`/${role}/courses/:courseId/modules`}
-              element={<CourseModulesPage role={role} />}
-            />
-            <Route
-              path={`/${role}/courses/:courseId/modules/:moduleId/lessons/new`}
-              element={<LessonEditorPage role={role} />}
-            />
-            <Route
-              path={`/${role}/courses/:courseId/modules/:moduleId/lessons/:lessonId/edit`}
-              element={<LessonEditorPage role={role} />}
-            />
-            <Route
-              path={`/${role}/courses/:courseId/lessons/:lessonId`}
-              element={<SavedLessonPage role={role} />}
-            />
-          </Route>
-        ))}
+        <Route
+          path="/dashboard/courses/:courseId/modules"
+          element={<CourseModulesPage />}
+        />
+        <Route
+          path="/dashboard/courses/:courseId/modules/:moduleId/lessons/new"
+          element={<LessonEditorPage />}
+        />
+        <Route
+          path="/dashboard/courses/:courseId/modules/:moduleId/lessons/:lessonId/edit"
+          element={<LessonEditorPage />}
+        />
+        <Route
+          path="/dashboard/courses/:courseId/lessons/:lessonId"
+          element={<SavedLessonPage />}
+        />
       </Route>
     </Routes>
   );

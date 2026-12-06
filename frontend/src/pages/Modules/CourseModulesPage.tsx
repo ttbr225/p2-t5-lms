@@ -3,11 +3,9 @@ import { useRef, useState } from "react";
 import type { DragEvent } from "react";
 import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router";
 import { LuBookOpen, LuLayers, LuPlus } from "react-icons/lu";
-import type { Role } from "../../types";
 import type { CourseContentDrag } from "../../interfaces/Modules/CourseContentDrag";
 import { useAuth } from "../../hooks/useAuth";
 import { usePublishedCourseModules } from "../../hooks/usePublishedCourseModules";
-import { toFrontendRole } from "../../utils/toFrontendRole";
 import { getLearningContentErrorMessage } from "../../utils/getLearningContentErrorMessage";
 import { courseModulesPath } from "../../features/learningContent/learningContent";
 import * as management from "../../api/courseManagementApi";
@@ -22,7 +20,7 @@ import "../../styles/Modules/LessonPublicationStatus.css";
 type Confirmation = { title: string; description: string; label: string; action: () => Promise<void>; message: string };
 
 /** Teachers/admins start in edit mode; preview and student views use published content only. */
-export default function CourseModulesPage({ role }: { role: Role }) {
+export default function CourseModulesPage() {
   const { courseId: rawId } = useParams(); const courseId = Number(rawId);
   const { user, loading: authLoading } = useAuth();
   const [search, setSearch] = useSearchParams();
@@ -80,12 +78,11 @@ export default function CourseModulesPage({ role }: { role: Role }) {
   }
   if (authLoading) return <p role="status">Checking your account…</p>;
   if (!user) return <Navigate to="/login" replace />;
-  const actualRole = toFrontendRole(user.role);
-  if (actualRole !== role || editing && user.role === "STUDENT") return <Navigate to={courseModulesPath(actualRole, courseId)} replace />;
+  if (editing && user.role === "STUDENT") return <Navigate to={courseModulesPath(courseId)} replace />;
   const modules = data?.modules.filter((module) => editing || module.items.length > 0) ?? [];
   const lessonCount = modules.reduce((sum, module) => sum + module.items.filter((item) => item.kind === "lesson").length, 0);
   return <main className="learning-page learning-course-page"><div className="learning-container">
-    <nav aria-label="Course navigation"><Link className="learning-back" to={`/${actualRole}/dashboard`}>← Back to courses</Link></nav>
+    <nav aria-label="Course navigation"><Link className="learning-back" to="/dashboard">← Back to courses</Link></nav>
     <header className="learning-page__header learning-course-hero"><div>
       <p className="learning-eyebrow">Course {courseId} · Learning content</p><h1>{data?.courseTitle ?? "Course modules"}</h1>
       <p>{editing ? "Organize the next steps in your course." : "Build your understanding, one lesson at a time."}</p>
@@ -106,7 +103,7 @@ export default function CourseModulesPage({ role }: { role: Role }) {
         <ModuleNameForm label="New module name" submitLabel="Create module" onSubmit={(name) => change(() => management.createModule(courseId, name), "Module created.")} />
       </section>}
       <div className="learning-module-list" aria-busy={pending}>{modules.map((module, index) => editing && data.canManage ?
-        <CourseModuleCard key={module.id} module={module} modules={data.modules} number={index + 1} courseId={courseId} role={actualRole}
+        <CourseModuleCard key={module.id} module={module} modules={data.modules} number={index + 1} courseId={courseId}
           pending={pending} first={index === 0} last={index === modules.length - 1} drag={drag} onStartDrag={startDrag} onEndDrag={finishDrag}
           onDropModule={() => { if (drag?.kind === "module") { const sourceId = drag.moduleId; queuedDrop.current = () => moveModule(sourceId, module.id); } }}
           onDropItem={(position) => { queuedDrop.current = () => dropItem(module.id, position); }}
@@ -116,7 +113,7 @@ export default function CourseModulesPage({ role }: { role: Role }) {
           onDeleteLesson={(id, title) => { setFailure(""); setConfirmation({ title: "Delete this lesson?", description: `“${title}” will be removed from this course and will no longer be available to students.`, label: "Delete lesson", action: () => management.deleteLesson(courseId, id), message: "Lesson deleted." }); }}
           onReorder={(ids) => perform(() => management.reorderItems(courseId, module.id, ids), "Lesson order saved.")}
           onTransfer={(id, target) => perform(() => management.moveLesson(courseId, id, module.id, target), "Lesson moved to its new module.")} /> :
-        <PublishedCourseModuleCard key={module.id} module={module} number={index + 1} courseId={courseId} role={actualRole} />)}
+        <PublishedCourseModuleCard key={module.id} module={module} number={index + 1} courseId={courseId} />)}
       </div>
       {!modules.length && <p className="learning-empty">{editing ? "No modules have been added yet." : "No published content is available yet."}</p>}
     </>}
