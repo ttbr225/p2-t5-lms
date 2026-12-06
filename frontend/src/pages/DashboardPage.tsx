@@ -9,8 +9,9 @@ export default function DashboardPage({ teacher = false }: { teacher?: boolean }
         <main className="content">
           <nav className="m4-nav" aria-label="Dashboard">
             <NavLink to="." end>Courses</NavLink>
+            <NavLink to="/dashboard/classes">Classes</NavLink>
             <NavLink to="/dashboard/lessons">Lessons</NavLink>
-            <NavLink to="/dashboard/curriculum">Curriculum</NavLink>
+            <NavLink to="/dashboard/course-paths">Course Paths</NavLink>
             {teacher
               ? <NavLink to="/teacher/dashboard/assignments">Assignments</NavLink>
               : <NavLink to={assessmentsPath}>Assessments</NavLink>}

@@ -15,6 +15,10 @@ import {
   CurriculumDetailPage,
   CreateCurriculumPage,
 } from "./features/curriculum/CurriculumPages";
+import {
+  ClassListPage,
+  ClassSyllabusPage,
+} from "./features/curriculum/ClassSyllabusPages";
 import LessonListPage from "./pages/LessonListPage";
 import NotifcationsPage from "./pages/NotificationsPage";
 import ReviewGrid from "./components/Reviews/ReviewGrid";
@@ -39,12 +43,14 @@ function App() {
         <Route path="assessments" element={<AssessmentsPage />} />
         <Route path="assessments/:assessmentId" element={<AssessmentPage />} />
         <Route path="lessons" element={<LessonListPage />} />
-        <Route path="curriculum" element={<CurriculumListPage />} />
-        <Route path="curriculum/new" element={<CreateCurriculumPage />} />
+        <Route path="course-paths" element={<CurriculumListPage />} />
+        <Route path="course-paths/new" element={<CreateCurriculumPage />} />
         <Route
-          path="curriculum/:curriculumId"
+          path="course-paths/:curriculumId"
           element={<CurriculumDetailPage />}
         />
+        <Route path="classes" element={<ClassListPage />} />
+        <Route path="classes/:classId" element={<ClassSyllabusPage />} />
         <Route path="WriteReview" element={<><WriteReview userId={990003} classId={991002} className={"Review Endpoint Same-Category Class"}/>
           <br/> <ReviewGrid classId={991002}/></>} />
       </Route>
