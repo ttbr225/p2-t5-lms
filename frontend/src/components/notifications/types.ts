@@ -14,7 +14,7 @@ export type NotificationType =
   | 'REMINDER';
 
 /** Types teachers and admins can send by hand. */
-export type CreatableType = Exclude<NotificationType, 'ASSESSMENT_SCORE' | 'ENROLMENT'>;
+export type CreatableType = Exclude<NotificationType, 'ASSESSMENT_SCORE' | 'ENROLLMENT'>;
 
 /** Matches AudienceType.java */
 export type AudienceType = 'USER' | 'CLASS' | 'ROLE' | 'ALL';
