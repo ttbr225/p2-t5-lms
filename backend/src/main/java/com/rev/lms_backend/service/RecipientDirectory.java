@@ -5,9 +5,8 @@ import java.util.List;
 import com.rev.lms_backend.enums.Roles;
 
 /**
- * The questions this module needs answered about users and classes, which belong to
- * Modules 1, 2 and 4. JdbcRecipientDirectory answers them with read-only SQL for now;
- * once those modules expose services, replace it with an implementation that calls them.
+ * Answers who should receive a notification (students in a class, users with a role, ...).
+ * Currently implemented with read-only SQL in JdbcRecipientDirectory.
  */
 public interface RecipientDirectory {
 

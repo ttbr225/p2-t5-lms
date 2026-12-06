@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LuSearch } from 'react-icons/lu';
 import { useNavigate } from 'react-router';
-import { getCurrentUser } from '../../currentUser';
+import { useAuth } from '../../hooks/useAuth';
 import { getCourses } from '../../services/courseService';
 import '../../styles/dashboard-theme.css';
 import type { Course, Role } from '../../types';
@@ -15,8 +15,10 @@ type SortKey = 'newest' | 'title';
 
 
     
-export default function Home({role} : {role : Role}){
-    const currentUser = getCurrentUser(role);
+export default function Home(){
+    const {user} = useAuth();
+    const role = (user?.role.toLowerCase() ?? 'student') as Role;
+    const me = {id: user?.userId ?? 0, role: (user?.role.toLowerCase() ?? 'student') as Role};
     const[courses, setCourses] = useState<Course[]>([]);
     const[loading, setLoading] = useState(true);
     const[error, setError] = useState<string | null>(null);
@@ -79,7 +81,6 @@ const navigate = useNavigate();
 const handleExplore = () => navigate('/dashboard/enrollment');
 const handleCreate = () => null; //Create courses logic here
 const handleRequests = () => null; //Requests screen for admins
-const handleLogout = () => null; //Logout
 
 return(
     <section>
@@ -92,13 +93,12 @@ return(
                     <button className="btn btn-primary" onClick={handleRequests}>Requests</button>
                 )}
                 {role === 'student' && (
-                   <button className="btn btn-primary" onClick={handleExplore}>Explore Courses</button>
+                   <button className="btn btn-primary" onClick={handleExplore}>Enroll</button>
                 )}
                 {(role === 'teacher' || role === 'admin') && (
                     <button className="btn btn-primary" onClick={handleCreate}>Create Courses</button>
                 )}
-                <NotificationBell user={currentUser} onViewAll={() => navigate(`/${role}/notifications`)} />
-                <button className="btn btn-primary" onClick={handleLogout}>Logout</button>
+                <NotificationBell user={me} onViewAll={() => navigate(`/notifications`)} />
             </div>
         </div>
 
@@ -132,15 +132,14 @@ return(
                 <select value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }} aria-label="Category">
                     {categories.map((c) => <option key={c} value={c}>{c === 'All' ? 'All categories' : c}</option>)}
                 </select>
-                <select value={instructor} onChange={(e) => { setInstructor(e.target.value); setPage(1); }} aria-label="Instructor">
-                    {instructors.map((i) => <option key={i} value={i}>{i === 'All' ? 'All instructors' : i}</option>)}
-                </select>
-                <select value={sort} onChange={(e) => { setSort(e.target.value as SortKey); setPage(1); }} aria-label="Sort">
+
                 {role !== 'teacher' && (
-                    <select value={instructor} onChange={(e) => setInstructor(e.target.value)} aria-label="Instructor">
+                    <select value={instructor} onChange={(e) => { setInstructor(e.target.value); setPage(1); }} aria-label="Instructor">
                         {instructors.map((i) => <option key={i} value={i}>{i === 'All' ? 'All instructors' : i}</option>)}
                     </select>
                 )}
+
+                <select value={sort} onChange={(e) => { setSort(e.target.value as SortKey); setPage(1); }} aria-label="Sort">
                     <option value="newest">Newest</option>
                     <option value="title">Title A–Z</option>
                 </select>
@@ -164,7 +163,7 @@ return(
             {visible.length === 0 && <p className="state">No courses match your filters.</p>}
             {role === 'student' && (
                 <PromoCard onCreate={handleExplore} />
-            )};
+            )}
           </div>
 
           <div className="grid-footer">

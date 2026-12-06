@@ -3,13 +3,16 @@ import { LuArrowLeft } from 'react-icons/lu';
 import { Link } from 'react-router';
 import NotificationCenter from '../components/notifications/NotificationCenter';
 import type { CourseOption } from '../components/notifications/types';
-import { getCurrentUser } from '../currentUser';
+import { useAuth } from '../hooks/useAuth';
 import { getCourses } from '../services/courseService';
 import '../styles/dashboard-theme.css';
 import type { Role } from '../types';
 
-export default function NotifcationsPage({role}: {role: Role}){
+export default function NotifcationsPage(){
+    const {user} = useAuth();
     const [courses, setCourses] = useState<CourseOption[]>([]);
+    const role = (user?.role.toLowerCase() ?? 'student') as Role;
+    const me = {id: user?.userId ?? 0, role}
 
     useEffect(() => {
         if(role === 'student') return;
@@ -22,10 +25,10 @@ export default function NotifcationsPage({role}: {role: Role}){
         <div className = "dashboard-app">
             <div className = "main">
                 <main className = "content">
-                    <Link to = {`/${role}/dashboard`} className = "back-link">
+                    <Link to = {`/dashboard`} className = "back-link">
                         <LuArrowLeft /> Back to dashboard
                     </Link>
-                    <NotificationCenter user = {getCurrentUser(role)} courses = {courses} />
+                    <NotificationCenter user = {me} courses = {courses} />
                 </main>
             </div>
         </div>

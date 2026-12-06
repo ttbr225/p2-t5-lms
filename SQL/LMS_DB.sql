@@ -99,7 +99,7 @@ CREATE TABLE IF NOT EXISTS `notifications` (
     `notification_id` INT NOT NULL AUTO_INCREMENT,
     `title` VARCHAR(150) NOT NULL,
     `message` VARCHAR(2000) NOT NULL,
-    `type` ENUM('ASSESSMENT_SCORE', 'ENROLMENT', 'ANNOUNCEMENT', 'COURSE_UPDATE', 'REMINDER') CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `type` ENUM('ASSESSMENT_SCORE', 'ENROLLMENT', 'ANNOUNCEMENT', 'COURSE_UPDATE', 'REMINDER') CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     `audience_type` ENUM('USER', 'CLASS', 'ROLE', 'ALL') CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     `target_user_id` INT NULL,
     `target_class_id` INT NULL,

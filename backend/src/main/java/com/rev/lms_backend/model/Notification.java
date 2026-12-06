@@ -70,7 +70,7 @@ public class Notification {
         this.createdBy = createdBy;
     }
 
-    public int getId(){
+    public Integer getId(){
         return id;
     }
 

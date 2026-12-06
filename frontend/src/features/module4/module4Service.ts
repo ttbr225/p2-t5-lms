@@ -1,6 +1,6 @@
 import { getCourses } from '../../services/courseService';
-import { module4Authorization } from './module4Credentials';
 import type { Answers, Assessment, AssessmentAttempt, AssessmentResult } from './assessment';
+import { module4Authorization } from './module4Credentials';
 
 const useMock = import.meta.env.VITE_USE_MOCK !== 'false';
 const storageKey = 'revature-lms.module4.demo.v1';

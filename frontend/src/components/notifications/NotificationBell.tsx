@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LuBell, LuCheckCheck } from 'react-icons/lu';
+import { getInbox, getUnreadCount, markAllRead, markRead } from '../../services/notificationService';
 import NotificationItem from './NotificationItem';
 import './notifications.css';
-import { getInbox, getUnreadCount, markAllRead, markRead } from './notificationService';
 import type { AppNotification, CurrentUser } from './types';
 
 interface Props {

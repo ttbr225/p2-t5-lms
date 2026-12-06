@@ -22,17 +22,17 @@ public interface NotifRecipientRepository extends JpaRepository<NotifRecipient, 
 
     long countByUserIdAndReadAtIsNull(Integer userId);
 
-    Optional<NotifRecipient> findByIdAndUserId(Integer id, Integer userId);
+    Optional<NotifRecipient> findByNotificationIdAndUserId(Integer notificationId, Integer userId);
 
     long countByNotificationId(Integer notificationId);
 
     long countByNotificationIdAndReadAtIsNull(Integer notificationId);
 
     @Modifying(clearAutomatically = true)
-    @Query("UPDATE NotificationRecipient r SET r.readAt = :now WHERE r.userId = :userId AND r.readAt IS NULL")
+    @Query("UPDATE NotifRecipient r SET r.readAt = :now WHERE r.userId = :userId AND r.readAt IS NULL")
     int markAllRead(@Param("userId") Integer userId, @Param("now") Instant now);
 
     @Modifying
-    @Query("DELETE FROM NotificationRecipient r WHERE r.notification.id = :notificationId")
+    @Query("DELETE FROM NotifRecipient r WHERE r.notification.id = :notificationId")
     void deleteByNotificationId(@Param("notificationId") Integer notificationId);
 }

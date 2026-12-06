@@ -1,4 +1,3 @@
-import { TeacherAssignmentRoster, TeacherAssignmentsPage } from './features/module4/TeacherAssignmentsPage';
 /** @file Defines application routes, including temporary lesson preview pages. */
 
 import { Route, Routes } from "react-router";
@@ -37,7 +36,7 @@ function App() {
       </Route>
       <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<DashboardPage />}>
-          <Route index element={<CourseManager role="student" />} />
+          <Route index element={<CourseManager/>} />
           <Route path="enrollment" element={<EnrollmentPage />} />
           <Route path="enrollment/:courseId" element={<CourseDetailsPage />} />
           <Route path="assessments" element={<AssessmentsPage />} />
@@ -53,29 +52,9 @@ function App() {
             <br/> <ReviewGrid classId={991002}/></>} />
           </Route>
 
-          <Route path="/student/dashboard" element={<DashboardPage />}>
-            <Route index element={<CourseManager role="student" />} />
-          </Route>
-          <Route path="/teacher/dashboard" element={<DashboardPage teacher />}>
-            <Route index element={<CourseManager role="teacher" />} />
-            <Route path="assignments" element={<TeacherAssignmentsPage />} />
-            <Route path="assignments/:assignmentId" element={<TeacherAssignmentRoster />} />
-          </Route>
-          <Route path="/admin/dashboard" element={<DashboardPage />}>
-            <Route index element={<CourseManager role="admin" />} />
-          </Route>
-
           <Route
-            path="/student/notifications"
-            element={<NotifcationsPage role="student" />}
-          />
-          <Route
-            path="/teacher/notifications"
-            element={<NotifcationsPage role="teacher" />}
-          />
-          <Route
-            path="/admin/notifications"
-            element={<NotifcationsPage role="admin" />}
+            path="/notifications"
+            element={<NotifcationsPage/>}
           />
 
           <Route path="/lesson-preview" element={<LessonPreviewPage />} />

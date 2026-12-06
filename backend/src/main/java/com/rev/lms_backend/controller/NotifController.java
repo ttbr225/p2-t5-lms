@@ -3,6 +3,7 @@ package com.rev.lms_backend.controller;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -12,11 +13,14 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.rev.lms_backend.dto.CreateNotifRequest;
 import com.rev.lms_backend.dto.NotificationResponse;
 import com.rev.lms_backend.dto.SentNotifResponse;
 import com.rev.lms_backend.dto.UnreadCountResponse;
+import com.rev.lms_backend.model.Users;
+import com.rev.lms_backend.repository.UsersRepository;
 import com.rev.lms_backend.service.NotifService;
 
 import jakarta.validation.Valid;
@@ -25,54 +29,57 @@ import jakarta.validation.Valid;
 @RequestMapping("api/notifications")
 public class NotifController {
     private final NotifService notifService;
-    //user info currentUser;
+    private final UsersRepository users;
 
-    public NotifController(NotifService notifService /*user info */){
+    public NotifController(NotifService notifService, UsersRepository users){
         this.notifService = notifService;
-        //this.currentUser = currentUser;
+        this.users = users;
     }
 
+    private Users currentUser(Authentication auth){
+        if(auth == null){
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not logged in");
+        }
+        return users.findByEmail(auth.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
+    }
     @GetMapping
-    public List<NotificationResponse> inbox(){
-        //TODO: return currentUser inbox
-        return null;
+    public List<NotificationResponse> inbox(Authentication auth){
+        return notifService.inbox(currentUser(auth));
     }
 
     @GetMapping("/unread-count")
-    public UnreadCountResponse unreadCount(){
-        //TODO: return new UnreadCountResponse from currentUser
-        return null;    
+    public UnreadCountResponse unreadCount(Authentication auth){
+        return new UnreadCountResponse(notifService.unreadCount(currentUser(auth)));
     }
 
     @PatchMapping("/{id}/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void markRead(@PathVariable Integer id){
-        //TODO: mark currentUser read notifications
+    public void markRead(@PathVariable Integer id, Authentication auth){
+        notifService.markRead(id, currentUser(auth));
     }
 
     @PatchMapping("/read-all")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void markAllRead(){
-        //TODO: mark all currentUser notifications as read
+    public void markAllRead(Authentication auth){
+        notifService.markAllRead(currentUser(auth));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public SentNotifResponse create(@Valid @RequestBody CreateNotifRequest request){
-        //TODO: create notification from currentUser
-        return null;
+    public SentNotifResponse create(@Valid @RequestBody CreateNotifRequest request, Authentication auth){
+        return notifService.create(request, currentUser(auth));
     }
 
     @GetMapping("/sent")
-    public List<SentNotifResponse> sent(){
-        //TODO: send notification from currentUser
-        return null;
+    public List<SentNotifResponse> sent(Authentication auth){
+        return notifService.sent(currentUser(auth));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Integer id){
-        //TODO: delete notification from currentUser
+    public void delete(@PathVariable Integer id, Authentication auth){
+        notifService.delete(id, currentUser(auth));
     }
 
 }
