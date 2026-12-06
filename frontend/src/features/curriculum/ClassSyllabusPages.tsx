@@ -41,7 +41,7 @@ export function ClassListPage() {
       <header className="syllabus-list-head">
         <h1>Classes</h1>
         <p className="syllabus-subtitle">
-          Pick a class to see its syllabus — lessons, assignments, and student
+          Pick a class to see its syllabus — lessons, assessments, and student
           reviews.
         </p>
       </header>
@@ -94,7 +94,7 @@ const VIEWER_OPTIONS: ReadonlyArray<{ value: ViewerState; label: string }> = [
   { value: "teacher-other", label: "Teacher · other class" },
 ];
 
-/** One class: its syllabus (lessons + assignments) and its student reviews. */
+/** One class: its syllabus (lessons + assessments) and its student reviews. */
 export function ClassSyllabusPage() {
   const { classId } = useParams();
   const id = Number(classId);
@@ -228,7 +228,7 @@ function ClassSyllabusContent({ id }: { id: number }) {
                 Edit syllabus
               </button>
               <button type="button" className="btn btn-outline">
-                Add assignment
+                Add assessment
               </button>
               <button type="button" className="btn btn-outline">
                 Manage roster
@@ -269,13 +269,13 @@ function ClassSyllabusContent({ id }: { id: number }) {
 
             <section className="syllabus-col">
               <h2 className="syllabus-section-title">
-                Assignments{" "}
+                Assessments{" "}
                 <span className="syllabus-badge">
                   {syllabus.totalPoints} pts
                 </span>
               </h2>
               <ul className="syllabus-rows">
-                {syllabus.assignments.map((a) => (
+                {syllabus.assessments.map((a) => (
                   <li key={a.id} className="m4-card syllabus-row">
                     <span
                       className={`syllabus-tag tag-${a.type.toLowerCase()}`}

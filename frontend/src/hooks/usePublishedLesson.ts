@@ -12,7 +12,7 @@ export function usePublishedLesson(courseId: number, lessonId: string | undefine
   const userRole = user?.role;
   const key = `${userId}:${userRole}:${courseId}:${lessonId}`;
   const validRoute = Number.isInteger(courseId) && courseId > 0 && !!lessonId;
-  const [result, setResult] = useState<{ key: string; lesson?: Lesson; error?: string }>();
+  const [result, setResult] = useState<{ key: string; lesson?: Lesson; completed?: boolean; canManage?: boolean; error?: string }>();
   useEffect(() => {
     if (authLoading || !userId || !lessonId || !validRoute) return;
     const request = new AbortController();
@@ -22,7 +22,7 @@ export function usePublishedLesson(courseId: number, lessonId: string | undefine
           const lesson: Lesson = {
             ...response.content, id: response.id, moduleId: response.moduleId,
           };
-          setResult({ key, lesson });
+          setResult({ key, lesson, completed: response.completed, canManage: response.canManage });
         }
       })
       .catch((error: unknown) => {
@@ -34,6 +34,8 @@ export function usePublishedLesson(courseId: number, lessonId: string | undefine
   const current = result?.key === key ? result : undefined;
   return {
     lesson: current?.lesson,
+    completed: current?.completed ?? false,
+    canManage: current?.canManage ?? false,
     error: validRoute ? current?.error : "Choose a valid course and lesson.",
     loading: authLoading || (!!userId && validRoute && !current),
   };

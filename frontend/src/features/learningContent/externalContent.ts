@@ -1,10 +1,10 @@
 /** @file Adapts assessment references without changing the teammate's editor or grades. */
-import { assessmentPath } from "../module4/assessment";
+import { assessmentPath } from "../assessments/assessment";
 import type { ExternalModuleItem } from "./learningContent";
 
-/** Add assignment references here when that feature provides its title/route loader. */
+/** Provides fixtures only for the temporary module demo; real modules use the Spring API. */
 export async function getExternalModuleItems(): Promise<ExternalModuleItem[]> {
-  const { demoAssessments } = await import("../module4/demoQuestions");
+  const { demoAssessments } = await import("../assessments/demoQuestions");
   return demoAssessments.map((assessment) => ({
     courseId: assessment.courseId,
     moduleId: assessment.moduleId,

@@ -78,4 +78,11 @@ public class CourseAccessService {
             (user.getRoles() == Roles.ADMIN || user.getRoles() == Roles.TEACHER && Objects.equals(course.getTeacherId(), user.getUserId()));
     }
 
+    /** Returns the real account behind a JWT principal, never an identity supplied in request JSON. */
+    public Users requireCurrent(Principal principal) {
+        if(principal==null || principal.getName()==null || principal.getName().isBlank())
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Sign in to continue.");
+        return users.findByEmail(principal.getName()).filter(user -> user.getUserId()!=null && user.getRoles()!=null)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED,"The signed-in account no longer exists."));
+    }
 }

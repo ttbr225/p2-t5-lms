@@ -1,7 +1,7 @@
 import type { Course } from '../../types';
 import type {
   ClassSyllabus,
-  SyllabusAssignment,
+  SyllabusAssessment,
   SyllabusLesson,
 } from './classSyllabus';
 
@@ -17,8 +17,8 @@ const LESSON_PHASES = [
   'Capstone Prep',
 ];
 
-/** The assignment arc every class follows (points + due offsets vary by step). */
-const ASSIGNMENT_BLUEPRINT: ReadonlyArray<Omit<SyllabusAssignment, 'id'>> = [
+/** The assessment arc every class follows (points + due offsets vary by step). */
+const ASSESSMENT_BLUEPRINT: ReadonlyArray<Omit<SyllabusAssessment, 'id'>> = [
   { title: 'Knowledge Check Quiz', type: 'Quiz', points: 20, dueOffsetDays: 7 },
   { title: 'Guided Lab', type: 'Lab', points: 30, dueOffsetDays: 21 },
   { title: 'Midpoint Project', type: 'Project', points: 50, dueOffsetDays: 42 },
@@ -37,19 +37,19 @@ function buildSyllabus(course: Course): ClassSyllabus {
     durationMinutes: 20 + ((i * 10) % 40),
   }));
 
-  const assignments: SyllabusAssignment[] = ASSIGNMENT_BLUEPRINT.map((a, i) => ({
+  const assessments: SyllabusAssessment[] = ASSESSMENT_BLUEPRINT.map((a, i) => ({
     id: i + 1,
     ...a,
   }));
 
-  const totalPoints = assignments.reduce((sum, a) => sum + a.points, 0);
+  const totalPoints = assessments.reduce((sum, a) => sum + a.points, 0);
 
   return {
     class_id: course.id,
     lessonCount: course.lessons,
     totalPoints,
     lessons,
-    assignments,
+    assessments,
   };
 }
 

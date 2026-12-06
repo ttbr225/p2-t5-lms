@@ -15,16 +15,14 @@ import {
   CurriculumDetailPage,
   CurriculumListPage,
 } from "./features/curriculum/CurriculumPages";
-import {
-  AssessmentPage,
-  AssessmentsPage,
-  CourseDetailsPage,
-  EnrollmentPage,
-} from "./features/module4/Module4Pages";
-import {
-  TeacherAssignmentRoster,
-  TeacherAssignmentsPage,
-} from "./features/module4/TeacherAssignmentsPage";
+import AssessmentsPage from "./features/assessments/AssessmentsPage";
+import CourseDetailsPage from "./features/assessments/CourseDetailsPage";
+import EnrollmentPage from "./features/assessments/EnrollmentPage";
+import AssessmentDetailPage from "./features/assessments/AssessmentDetailPage";
+import AssessmentPreviewPage from "./features/assessments/AssessmentPreviewPage";
+import AssessmentAttemptPage from "./features/assessments/AssessmentAttemptPage";
+import AssessmentEditorPage from "./features/assessments/AssessmentEditorPage";
+import AssessmentRosterPage from "./features/assessments/AssessmentRosterPage";
 import AdminPage from "./features/admin/AdminPage";
 import About from "./pages/About";
 import DashboardPage from "./pages/DashboardPage";
@@ -56,12 +54,7 @@ function App() {
           <Route path="assessments" element={<AssessmentsPage />} />
           <Route
             path="assessments/:assessmentId"
-            element={<AssessmentPage />}
-          />
-          <Route path="assignments" element={<TeacherAssignmentsPage />} />
-          <Route
-            path="assignments/:assignmentId"
-            element={<TeacherAssignmentRoster />}
+            element={<AssessmentDetailPage />}
           />
           <Route path="lessons" element={<LessonListPage />} />
           <Route path="course-paths" element={<CurriculumListPage />} />
@@ -96,6 +89,11 @@ function App() {
         <Route path="/lesson-editor-demo" element={<Temp_LessonEditorPage />} />
         <Route path="/module3-demo" element={<ModuleDemoPage />} />
 
+        <Route path="/dashboard/assessments/:assessmentId/attempts/:attemptId" element={<AssessmentAttemptPage/>}/>
+        <Route path="/dashboard/assessments/:assessmentId/students" element={<AssessmentRosterPage/>}/>
+        <Route path="/dashboard/assessments/:assessmentId/preview" element={<AssessmentPreviewPage/>}/>
+        <Route path="/dashboard/courses/:courseId/modules/:moduleId/assessments/new" element={<AssessmentEditorPage/>}/>
+        <Route path="/dashboard/courses/:courseId/modules/:moduleId/assessments/:assessmentId/edit" element={<AssessmentEditorPage/>}/>
         <Route
           path="/dashboard/courses/:courseId/modules"
           element={<CourseModulesPage />}

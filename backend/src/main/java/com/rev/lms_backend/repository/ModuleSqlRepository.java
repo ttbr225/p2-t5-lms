@@ -33,7 +33,7 @@ public class ModuleSqlRepository {
             FROM module_items i
             JOIN course_modules m ON m.module_id = i.module_id AND m.class_id = i.class_id
             LEFT JOIN assessments a ON a.assessment_id = i.assessment_id AND a.class_id = i.class_id
-            WHERE i.class_id = ? ORDER BY m.position, m.module_id, i.position, i.item_id
+            WHERE i.class_id = ? AND (i.kind = 'LESSON' OR a.deleted_at IS NULL) ORDER BY m.position, m.module_id, i.position, i.item_id
             """, (row, index) -> new ModuleItemSummary(row.getString("item_id"),
                 row.getString("module_id"), "LESSON".equals(row.getString("kind")) ? "lesson" : "assessment",
                 row.getString("lesson_id"), row.getObject("assessment_id", Integer.class),
@@ -106,7 +106,7 @@ public class ModuleSqlRepository {
     public boolean hasModuleContent(int courseId, String moduleId) {
         Integer count = jdbc.queryForObject("""
             SELECT (SELECT COUNT(*) FROM module_items WHERE class_id = ? AND module_id = ?)
-                 + (SELECT COUNT(*) FROM assessments WHERE class_id = ? AND module_id = ?)
+                 + (SELECT COUNT(*) FROM assessments WHERE class_id = ? AND module_id = ? AND deleted_at IS NULL)
             """, Integer.class, courseId, moduleId, courseId, moduleId);
         return count != null && count > 0;
     }

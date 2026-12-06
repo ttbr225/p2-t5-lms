@@ -4,6 +4,8 @@ import { useAuth } from "../../hooks/useAuth";
 import { usePublishedLesson } from "../../hooks/usePublishedLesson";
 import { courseModulesPath, lessonEditorPath } from "../../features/learningContent/learningContent";
 import LessonPage from "./LessonPage";
+import LessonCompletionControl from "../../components/Lessons/LessonCompletionControl";
+import "../../features/assessments/assessments.css";
 import { LuPencil } from "react-icons/lu";
 import "../../styles/Modules/CourseModules.css";
 
@@ -12,7 +14,7 @@ export default function SavedLessonPage() {
   const { courseId: rawId, lessonId } = useParams();
   const courseId = Number(rawId);
   const { user, loading: authLoading } = useAuth();
-  const { lesson, error, loading } = usePublishedLesson(courseId, lessonId);
+  const { lesson, error, loading, completed, canManage } = usePublishedLesson(courseId, lessonId);
   if (authLoading) return <p role="status">Checking your account…</p>;
   if (!user) return <Navigate to="/login" replace />;
   const backTo = courseModulesPath(courseId);
@@ -25,12 +27,15 @@ export default function SavedLessonPage() {
     );
   if (loading || !lesson) return <p role="status">Loading lesson…</p>;
   return <>
-    {user.role !== "STUDENT" && <aside className="learning-manager-bar">
+    <aside className="learning-manager-bar">
+      <LessonCompletionControl key={`${user.userId}:${lesson.id}`} course={courseId} lesson={lesson.id!} initial={completed} taught={user.role !== "STUDENT"}/>
+      {canManage && <>
       <span>Published lesson preview</span>
       <Link className="learning-button learning-button--secondary" to={lessonEditorPath(courseId, lesson.moduleId, lesson.id)}>
         <LuPencil aria-hidden="true" />Edit lesson
       </Link>
-    </aside>}
+    </>}
+    </aside>
     <LessonPage lesson={lesson} backTo={backTo} backLabel="Back to course modules" />
   </>;
 }

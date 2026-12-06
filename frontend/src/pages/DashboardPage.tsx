@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router';
-import { assessmentsPath } from '../features/module4/assessment';
+import { assessmentsPath } from '../features/assessments/assessment';
 import { useAuth } from '../hooks/useAuth';
 import { logout } from '../api/authService';
 import Button from '../components/Button';
@@ -31,7 +31,7 @@ export default function DashboardPage() {
 
                         <NavLink to={assessmentsPath}>Assessments</NavLink>
                         {user?.role === 'TEACHER' && (
-                            <NavLink to="/dashboard/assignments">Assignments</NavLink>
+                            <NavLink to="/dashboard/assessments">Assessments</NavLink>
                         )}
 
                         <div className="ml-auto">

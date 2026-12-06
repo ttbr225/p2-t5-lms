@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS course_modules (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- A module holds ordered references; full lesson bodies stay in MongoDB.
--- Existing assignment features use assessments.assessment_id as their SQL identity.
+-- Existing assessment features use assessments.assessment_id as their SQL identity.
 CREATE TABLE IF NOT EXISTS module_items (
     item_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     class_id INT NOT NULL,

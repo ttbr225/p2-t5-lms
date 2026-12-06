@@ -18,6 +18,7 @@ export const lessonEditorLanguages: {
   { value: "css", label: "CSS" },
   { value: "nasm", label: "x86 Assembly (NASM)" },
   { value: "sql", label: "SQL" },
+  { value: "bash", label: "Bash / shell commands" },
 ];
 
 /** Keeps pasted or older code values within the supported language choices. */
