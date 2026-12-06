@@ -1,6 +1,7 @@
 package com.rev.lms_backend.module4;
 
 import com.rev.lms_backend.repository.UsersRepository;
+import com.rev.lms_backend.security.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -13,9 +14,16 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 class Module4Security {
+
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    Module4Security(JwtAuthenticationFilter jwtAuthenticationFilter) {
+        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+    }
 
     @Bean
     UserDetailsService module4Users(UsersRepository users) {
@@ -40,10 +48,12 @@ class Module4Security {
                 .requestMatchers(HttpMethod.GET, "/api/courses").permitAll()
                 .requestMatchers("/api/v1/module4/teacher/**").hasRole("TEACHER")
                 .anyRequest().hasRole("STUDENT"))
-            // Mutations accept application/json only and the API exposes no cross-origin writes.
+            // Uses the same session cookie and CORS policy as the rest of the application.
+            .cors(Customizer.withDefaults())
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .httpBasic(Customizer.withDefaults())
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .build();
     }
 

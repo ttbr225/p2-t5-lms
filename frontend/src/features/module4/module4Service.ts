@@ -1,5 +1,6 @@
-import { getCourses } from '../../services/courseService';
-import { module4Authorization } from './module4Credentials';
+import axios from 'axios';
+import api from '../../api/axios';
+import { getCourseCatalog } from '../../services/courseService';
 import type { Answers, Assessment, AssessmentAttempt, AssessmentResult } from './assessment';
 
 const useMock = import.meta.env.VITE_USE_MOCK !== 'false';
@@ -24,41 +25,46 @@ function saveProgress(progress: Progress) {
 
 export class Module4SignInRequired extends Error {}
 
-export async function module4Request(path: string, body?: object) {
-  const authorization = module4Authorization();
-  if (!authorization) throw new Module4SignInRequired('Sign in to open enrollment and assessments.');
-  const response = await fetch(path, {
-    method: body === undefined ? 'GET' : 'POST',
-    headers: body === undefined
-      ? { Authorization: authorization }
-      : { Authorization: authorization, 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    cache: 'no-store',
-  });
-  if (response.status === 401) throw new Module4SignInRequired('Check your email and password.');
-  if (response.status === 403 && body === undefined && path.startsWith('/api/v1/module4/teacher')) {
-    throw new Module4SignInRequired('Sign in with the teacher account assigned to your courses.');
+export async function module4Request<T>(path: string, body?: object): Promise<T> {
+  try {
+    const response = body === undefined
+      ? await api.get<T>(path)
+      : await api.post<T>(path, body);
+    return response.data;
+  } catch (failure) {
+    if (!axios.isAxiosError(failure)) throw failure;
+
+    const status = failure.response?.status;
+    if (status === 401) {
+      throw new Module4SignInRequired('Your session has expired. Sign in again.');
+    }
+    if (status === 403 && path === 'v1/module4/progress') {
+      throw new Error('Sign in with a student account to view enrollment and assessments.');
+    }
+    if (status === 403 && path.startsWith('v1/module4/teacher')) {
+      throw new Error('Sign in with a teacher account to manage assignments.');
+    }
+    if (status === 403) {
+      throw new Error('This action is unavailable for your account or outside the assessment window.');
+    }
+    if (status === 409) {
+      throw new Error('The request conflicts with the current assignment or attempt limit. Refresh and try again.');
+    }
+    throw new Error(`The request failed${status ? ` (${status})` : ''}.`);
   }
-  if (response.status === 403 && path === '/api/v1/module4/progress') {
-    throw new Module4SignInRequired('Sign in with a student account.');
-  }
-  if (response.status === 403) throw new Error('This action is unavailable for your account or outside the assessment window.');
-  if (response.status === 409) throw new Error('The request conflicts with the current assignment or attempt limit. Refresh and try again.');
-  if (!response.ok) throw new Error(`The request failed (${response.status}).`);
-  return response;
 }
 
 export async function loadModule4() {
   if (!useMock) {
-    const response = await module4Request('/api/v1/module4/progress');
-    const { assessments, ...progress } = await response.json() as Progress & {
+    const progressResponse = await module4Request<Progress & {
       assessments: Assessment[];
-    };
-    return { courses: await getCourses(), assessments, ...progress };
+    }>('v1/module4/progress');
+    const { assessments, ...progress } = progressResponse;
+    return { courses: await getCourseCatalog(), assessments, ...progress };
   }
   const progress = readProgress();
   const [courses, { demoAssessments }] = await Promise.all([
-    getCourses(),
+    getCourseCatalog(),
     import('./demoQuestions'),
   ]);
   return { courses, assessments: demoAssessments, ...progress };
@@ -66,10 +72,10 @@ export async function loadModule4() {
 
 export async function enroll(courseId: number) {
   if (!useMock) {
-    await module4Request(`/api/v1/module4/enrollments/${courseId}`, {});
+    await module4Request<void>(`v1/module4/enrollments/${courseId}`, {});
     return;
   }
-  const courses = await getCourses();
+  const courses = await getCourseCatalog();
   if (!courses.some((course) => course.id === courseId && course.isActive)) {
     throw new Error('This course is closed for enrollment.');
   }
@@ -81,8 +87,7 @@ export async function enroll(courseId: number) {
 
 export async function submitAssessment(assessmentId: number, answers: Answers, attemptId: string): Promise<AssessmentResult> {
   if (!useMock) {
-    const response = await module4Request(`/api/v1/assessments/${assessmentId}/attempts`, { answers, attemptId });
-    return response.json() as Promise<AssessmentResult>;
+    return module4Request<AssessmentResult>(`v1/assessments/${assessmentId}/attempts`, { answers, attemptId });
   }
   const { demoAssessments, demoAnswerKeys } = await import('./demoQuestions');
   const progress = readProgress();

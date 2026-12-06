@@ -1,7 +1,8 @@
-import { getCourses } from '../../services/courseService';
-import type { Course, CourseCategory } from '../../types';
+import { curriculumAPIService } from '../../api/CurriculumAPIService';
+import { getCourseCatalog } from '../../services/courseService';
+import type { Course } from '../../types';
 import { seedCurricula } from './curriculumData';
-import type { Curriculum, CurriculumLevel } from './curriculum';
+import type { Curriculum, NewCurriculum } from './curriculum';
 
 /**
  * Loads/creates curricula. Uses mock data + localStorage by default (demo mode,
@@ -31,9 +32,7 @@ function saveCreated(items: Curriculum[]) {
 /** All curricula: seed programs plus any created in this browser (demo persistence). */
 export async function getCurricula(): Promise<Curriculum[]> {
   if (!USE_MOCK) {
-    const res = await fetch('/api/curricula');
-    if (!res.ok) throw new Error(`Failed to load curricula (${res.status})`);
-    return res.json() as Promise<Curriculum[]>;
+    return curriculumAPIService.getCurricula();
   }
   return [...seedCurricula, ...readCreated()];
 }
@@ -45,29 +44,15 @@ export async function getCurriculum(id: number): Promise<Curriculum | undefined>
 
 /** Resolves a curriculum's course IDs into full Course objects, preserving order. */
 export async function getCurriculumCourses(curriculum: Curriculum): Promise<Course[]> {
-  const courses = await getCourses();
+  const courses = await getCourseCatalog();
   return curriculum.courseIds
     .map((id) => courses.find((course) => course.id === id))
     .filter((course): course is Course => course !== undefined);
 }
 
-export interface NewCurriculum {
-  title: string;
-  description: string;
-  category: CourseCategory;
-  level: CurriculumLevel;
-  courseIds: number[];
-}
-
 export async function createCurriculum(input: NewCurriculum): Promise<Curriculum> {
   if (!USE_MOCK) {
-    const res = await fetch('/api/curricula', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
-    });
-    if (!res.ok) throw new Error(`Failed to create curriculum (${res.status})`);
-    return res.json() as Promise<Curriculum>;
+    return curriculumAPIService.createCurriculum(input);
   }
 
   const created = readCreated();

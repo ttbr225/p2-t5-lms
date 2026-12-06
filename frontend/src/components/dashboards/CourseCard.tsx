@@ -1,7 +1,7 @@
 /** @file Displays a course card and links to its ordered learning content. */
 import { LuBookOpen, LuClock } from "react-icons/lu";
-import type { Course, Role } from "../../types";
 import { Link } from "react-router";
+import type { Course, Role } from "../../types";
 import { courseModulesPath } from "../../features/learningContent/learningContent";
 import "./CourseCard.css";
 
@@ -13,10 +13,11 @@ interface Props {
 const initials = (name: string) =>
   name
     .split(" ")
-    .map((p) => p[0])
+    .map((part) => part[0])
     .join("")
     .slice(0, 2)
     .toUpperCase();
+
 const fmt = (date: Date) =>
   date.toLocaleDateString("en-US", {
     month: "short",
@@ -32,7 +33,7 @@ export default function CourseCard({ course, role = "student" }: Props) {
     <article className="course-card">
       <div
         className="thumb"
-        style={{ background: `linear-gradient(135deg, ${from}, ${to}` }}
+        style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}
       >
         <span className="thumb-letter">{course.title[0]}</span>
       </div>
