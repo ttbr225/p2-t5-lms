@@ -1,21 +1,19 @@
-import { courses as mockCourses } from '../data/courses';
+import { courseAPIService } from '../api/CourseAPIService';
 import type { Course } from '../types';
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
-
-/**
- * Loads courses. Uses mock data by default; set VITE_USE_MOCK=false in .env
- * to call a backend endpoint (proxied to Spring Boot in vite.config.ts).
- */
 export async function getCourses(): Promise<Course[]> {
-  if (USE_MOCK) return Promise.resolve(mockCourses);
+  return normalizeCourses(await courseAPIService.getEnrolledCourses());
+}
 
-  const res = await fetch('/api/courses');
-  if (!res.ok) throw new Error(`Failed to load courses (${res.status})`);
-  const courses = await res.json() as Array<Omit<Course, 'startDate' | 'endDate'> & {
-    startDate: string;
-    endDate: string;
-  }>;
+export async function getTeachingCourses(): Promise<Course[]> {
+  return normalizeCourses(await courseAPIService.getTeachingCourses());
+}
+
+export async function getCourseCatalog(): Promise<Course[]> {
+  return normalizeCourses(await courseAPIService.getCourseCatalog());
+}
+
+function normalizeCourses(courses: Awaited<ReturnType<typeof courseAPIService.getCourseCatalog>>): Course[] {
   return courses.map((course) => ({
     ...course,
     description: course.description ?? undefined,

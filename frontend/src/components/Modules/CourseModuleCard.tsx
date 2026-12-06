@@ -1,72 +1,55 @@
-/** @file Displays one module and coordinates its drop targets with the course page. */
+/** @file Displays a database-backed module with its organization controls and drop targets. */
 import { useState } from "react";
+import type { DragEvent } from "react";
 import { Link } from "react-router";
 import {
   LuArrowDown,
   LuArrowUp,
   LuGripVertical,
-  LuPlus,
-  LuPencil,
-  LuTrash2,
   LuLayers,
+  LuPencil,
+  LuPlus,
+  LuTrash2,
 } from "react-icons/lu";
-import type { DragEvent } from "react";
-import type {
-  CourseModule,
-  CourseModuleId,
-  CourseModuleItem,
-} from "../../interfaces/Modules/CourseModule";
-import type {
-  CourseContent,
-  LearningActor,
-  LearningDrag,
-} from "../../features/learningContent/learningContent";
-import {
-  lessonEditorPath,
-  lessonViewPath,
-  moduleItemKey,
-  sameModuleId,
-} from "../../features/learningContent/learningContent";
+import type { PublishedCourseModule } from "../../interfaces/Modules/PublishedCourseModule";
+import type { CourseContentDrag } from "../../interfaces/Modules/CourseContentDrag";
+import { lessonEditorPath } from "../../features/learningContent/learningContent";
+import { assessmentEditorPath } from "../../features/assessments/assessment";
 import ModuleNameForm from "./ModuleNameForm";
 import ModuleContentRow from "./ModuleContentRow";
+
 type Props = {
-  module: CourseModule;
+  module: PublishedCourseModule;
+  modules: PublishedCourseModule[];
   number: number;
-  content: CourseContent;
-  actor: LearningActor;
-  canManage: boolean;
+  courseId: number;
   pending: boolean;
   first: boolean;
   last: boolean;
-  drag: LearningDrag | null;
+  drag: CourseContentDrag | null;
   onStartDrag: (
     event: DragEvent<HTMLButtonElement>,
-    drag: LearningDrag,
+    source: CourseContentDrag,
   ) => void;
   onEndDrag: () => void;
   onDropModule: () => void;
   onDropItem: (index: number) => void;
   onMoveModule: (direction: -1 | 1) => void;
   onRename: (name: string) => Promise<void>;
+  onDeleteAssessment: (id: number, title: string) => void;
+  onTransferAssessment: (id: number, target: string) => void;
   onDeleteModule: () => void;
   onDeleteLesson: (id: string, title: string) => void;
-  onReorder: (items: CourseModuleItem[]) => void;
-  onTransfer: (lessonId: string, target: CourseModuleId) => void;
+  onReorder: (ids: string[]) => void;
+  onTransfer: (id: string, target: string) => void;
 };
-type ContentRow = {
-  reference: CourseModuleItem;
-  title: string;
-  href?: string;
-  editHref?: string;
-  status: string;
-};
-/** Uses shared course drag state so lessons can cross module boundaries without copying content. */
+
+/** Coordinates native dragging while button/menu alternatives use the same save operations. */
 export default function CourseModuleCard({
   module,
+  modules,
   number,
-  content,
-  actor,
-  canManage,
+  courseId,
   pending,
   first,
   last,
@@ -81,91 +64,41 @@ export default function CourseModuleCard({
   onDeleteLesson,
   onReorder,
   onTransfer,
+  onDeleteAssessment,
+  onTransferAssessment,
 }: Props) {
   const [renaming, setRenaming] = useState(false);
   const [over, setOver] = useState<string | null>(null);
-  const rows = module.items.flatMap<ContentRow>((reference) => {
-    if (reference.kind === "lesson") {
-      const record = content.lessons.find(
-        (record) => record.draft.id === reference.lessonId,
-      );
-      if (!record)
-        return canManage
-          ? [{ reference, title: "Unavailable lesson", status: "" }]
-          : [];
-      const lesson = canManage ? record.draft : record.published;
-      if (!lesson) return [];
-      return [
-        {
-          reference,
-          title: lesson.name,
-          href: lessonViewPath(actor.role, module.courseId, lesson.id),
-          editHref: canManage
-            ? lessonEditorPath(
-                actor.role,
-                module.courseId,
-                module.id,
-                lesson.id,
-              )
-            : undefined,
-          status: canManage
-            ? record.published
-              ? JSON.stringify(record.draft) ===
-                JSON.stringify(record.published)
-                ? "Published"
-                : "Draft changes"
-              : "Draft"
-            : "",
-        },
-      ];
-    }
-    const external = content.externalItems.find(
-      (item) => moduleItemKey(item.reference) === moduleItemKey(reference),
-    );
-    return [
-      {
-        reference,
-        title: external?.title ?? `Unavailable ${reference.kind}`,
-        href: external?.href,
-        status: "",
-      },
-    ];
-  });
   const acceptsItem =
-    canManage &&
     !pending &&
     drag?.kind === "item" &&
-    (sameModuleId(drag.moduleId, module.id) ||
-      drag.reference.kind === "lesson");
-  const destinations = content.modules.filter(
-    (other) => !sameModuleId(other.id, module.id),
-  );
-  /** Keeps the keyboard up/down action within its current module. */
-  function move(key: string, targetKey: string) {
-    const items = [...module.items];
-    const from = items.findIndex((item) => moduleItemKey(item) === key);
-    const to = items.findIndex((item) => moduleItemKey(item) === targetKey);
-    if (from < 0 || to < 0 || from === to) return;
-    const [item] = items.splice(from, 1);
-    items.splice(to, 0, item);
-    onReorder(items);
+    (drag.moduleId === module.id || !!drag.lessonId || !!drag.assessmentId);
+  const destinations = modules.filter((other) => other.id !== module.id);
+  /** Reorders a stable SQL row rather than recreating a lesson. */
+  function move(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= module.items.length) return;
+    const ids = module.items.map((item) => item.id);
+    const [id] = ids.splice(index, 1);
+    ids.splice(target, 0, id);
+    onReorder(ids);
   }
-  /** Handles a drop on the header or empty area; a row handles its own precise position. */
+  /** A header drop moves a module or appends an accepted lesson to its destination. */
   function drop(event: DragEvent<HTMLElement>) {
-    if (!canManage || pending || !drag) return;
+    if (pending || !drag) return;
     event.preventDefault();
     event.stopPropagation();
     if (drag.kind === "module") onDropModule();
     else if (acceptsItem) onDropItem(module.items.length);
     setOver(null);
   }
-  if (!canManage && !rows.length) return null;
   return (
     <section
-      className={`learning-module ${over === "module" && drag ? "is-module-target" : ""} ${drag?.kind === "module" && sameModuleId(drag.moduleId, module.id) ? "is-dragging-module" : ""}`}
+      className={`learning-module ${over === "module" && drag ? "is-module-target" : ""} ${drag?.kind === "module" && drag.moduleId === module.id ? "is-dragging-module" : ""}`}
       aria-label={`Module ${module.name}`}
+      data-module-id={module.id}
       onDragOver={(event) => {
-        if (canManage && !pending && (drag?.kind === "module" || acceptsItem)) {
+        if (!pending && (drag?.kind === "module" || acceptsItem)) {
           event.preventDefault();
           event.dataTransfer.dropEffect = "move";
           setOver("module");
@@ -179,29 +112,23 @@ export default function CourseModuleCard({
     >
       <header className="learning-module__header">
         <div className="learning-module__identity">
-          {canManage ? (
-            <button
-              type="button"
-              className="learning-drag-handle learning-module__grip"
-              draggable={!pending}
-              disabled={pending}
-              aria-label={`Drag module ${module.name} to reorder`}
-              onDragStart={(event) => {
-                event.stopPropagation();
-                onStartDrag(event, { kind: "module", moduleId: module.id });
-              }}
-              onDragEnd={() => {
-                setOver(null);
-                onEndDrag();
-              }}
-            >
-              <LuGripVertical aria-hidden="true" />
-            </button>
-          ) : (
-            <span className="learning-module__symbol">
-              <LuLayers aria-hidden="true" />
-            </span>
-          )}
+          <button
+            type="button"
+            className="learning-drag-handle learning-module__grip"
+            draggable={!pending}
+            disabled={pending}
+            aria-label={`Drag module ${module.name} to reorder`}
+            onDragStart={(event) => {
+              event.stopPropagation();
+              onStartDrag(event, { kind: "module", moduleId: module.id });
+            }}
+            onDragEnd={() => {
+              setOver(null);
+              onEndDrag();
+            }}
+          >
+            <LuGripVertical aria-hidden="true" />
+          </button>
           <div className="learning-module__name">
             <p className="learning-module__number">
               Module {String(number).padStart(2, "0")}
@@ -222,7 +149,7 @@ export default function CourseModuleCard({
             )}
           </div>
         </div>
-        {canManage && !renaming && (
+        {!renaming && (
           <div className="learning-module__actions">
             <div className="learning-module__order">
               <button
@@ -247,20 +174,26 @@ export default function CourseModuleCard({
             <div className="learning-module__action-buttons">
               <Link
                 className="learning-button learning-button--create learning-button--small learning-button--module-action"
-                to={lessonEditorPath(actor.role, module.courseId, module.id)}
+                to={lessonEditorPath(courseId, module.id)}
+                aria-disabled={pending}
+                onClick={(event) => {
+                  if (pending) event.preventDefault();
+                }}
               >
                 <LuPlus aria-hidden="true" />
                 Add lesson
               </Link>
-              <button
-                type="button"
+              <Link
                 className="learning-button learning-button--create learning-button--small learning-button--module-action"
-                disabled={pending}
-                title="Assignment creation will be connected after the team changes are merged."
+                to={assessmentEditorPath(courseId, module.id)}
+                aria-disabled={pending}
+                onClick={(event) => {
+                  if (pending) event.preventDefault();
+                }}
               >
                 <LuPlus aria-hidden="true" />
-                Add assignment
-              </button>
+                Add assessment
+              </Link>
               <button
                 type="button"
                 className="learning-button learning-button--secondary learning-button--small learning-button--module-action"
@@ -276,7 +209,7 @@ export default function CourseModuleCard({
                 disabled={pending || module.items.length > 0}
                 title={
                   module.items.length
-                    ? "Remove all module content before deleting this module"
+                    ? "Remove all content before deleting this module"
                     : "Delete empty module"
                 }
                 onClick={onDeleteModule}
@@ -288,64 +221,72 @@ export default function CourseModuleCard({
           </div>
         )}
       </header>
-      {rows.length ? (
+      {module.items.length ? (
         <ol className="learning-module__items">
-          {rows.map((row, index) => {
-            const key = moduleItemKey(row.reference);
-            const lessonId =
-              row.reference.kind === "lesson"
-                ? row.reference.lessonId
-                : undefined;
+          {module.items.map((item, index) => {
+            const href =
+              item.kind === "lesson" && item.lessonId
+                ? lessonEditorPath(courseId, module.id, item.lessonId)
+                : item.assessmentId !== null
+                  ? assessmentEditorPath(courseId, module.id, item.assessmentId)
+                  : undefined;
             return (
               <li
-                key={key}
-                className={over === key && drag ? "is-drop-target" : ""}
+                key={item.id}
+                data-item-id={item.id}
+                className={over === item.id && drag ? "is-drop-target" : ""}
                 onDragOver={(event) => {
                   if (acceptsItem) {
                     event.preventDefault();
                     event.stopPropagation();
                     event.dataTransfer.dropEffect = "move";
-                    setOver(key);
+                    setOver(item.id);
                   }
                 }}
                 onDrop={(event) => {
                   if (acceptsItem) {
                     event.preventDefault();
                     event.stopPropagation();
-                    onDropItem(
-                      module.items.findIndex(
-                        (item) => moduleItemKey(item) === key,
-                      ),
-                    );
+                    onDropItem(index);
                     setOver(null);
                   }
                 }}
               >
                 <ModuleContentRow
-                  {...row}
-                  kind={row.reference.kind}
-                  canManage={canManage}
+                  title={item.title}
+                  kind={item.kind}
+                  href={href}
+                  editHref={href}
+                  status={item.status}
+                  canManage
                   disabled={pending}
                   first={index === 0}
-                  last={index === rows.length - 1}
-                  destinations={lessonId ? destinations : []}
+                  last={index === module.items.length - 1}
+                  destinations={destinations}
+                  onMove={(direction) => move(index, direction)}
                   onTransfer={(target) => {
-                    if (lessonId) onTransfer(lessonId, target);
+                    if (item.lessonId)
+                      onTransfer(item.lessonId, String(target));
+                    else if (item.assessmentId !== null)
+                      onTransferAssessment(item.assessmentId, String(target));
                   }}
-                  onMove={(direction) =>
-                    move(key, moduleItemKey(rows[index + direction].reference))
-                  }
                   onDelete={
-                    canManage && lessonId && row.editHref
-                      ? () => onDeleteLesson(lessonId, row.title)
-                      : undefined
+                    item.lessonId
+                      ? () => onDeleteLesson(item.lessonId!, item.title)
+                      : item.assessmentId !== null
+                        ? () =>
+                            onDeleteAssessment(item.assessmentId!, item.title)
+                        : undefined
                   }
                   onDragStart={(event) => {
                     event.stopPropagation();
                     onStartDrag(event, {
                       kind: "item",
                       moduleId: module.id,
-                      reference: row.reference,
+                      itemId: item.id,
+                      ...(item.lessonId
+                        ? { lessonId: item.lessonId }
+                        : { assessmentId: item.assessmentId ?? undefined }),
                     });
                   }}
                   onDragEnd={() => {
@@ -359,16 +300,14 @@ export default function CourseModuleCard({
         </ol>
       ) : (
         <p className="learning-empty">
-          {canManage
-            ? "Drop a lesson here, or add your first lesson."
-            : "No published lessons yet."}
+          <LuLayers aria-hidden="true" /> Add a lesson to this module.
         </p>
       )}
-      {canManage && rows.length > 0 && (
+      {module.items.length > 0 && (
         <div
           className={`learning-module__drop-area ${acceptsItem && over === "module" ? "is-active" : ""}`}
           aria-label={`Drop a lesson at the end of ${module.name}`}
-        ></div>
+        />
       )}
     </section>
   );

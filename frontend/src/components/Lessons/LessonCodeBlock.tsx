@@ -27,6 +27,7 @@ const languageLabels: Record<LessonCodeLanguage, string> = {
   css: "CSS",
   nasm: "x86 Assembly (NASM)",
   sql: "SQL",
+  bash: "Bash / shell commands",
 };
 
 /** Source code and its language. Existing lessons default to Java. */

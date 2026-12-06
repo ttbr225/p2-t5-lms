@@ -7,7 +7,7 @@ import type {
 
 type Props = {
   title: string;
-  destinations: CourseModule[];
+  destinations: Pick<CourseModule, "id" | "name">[];
   disabled: boolean;
   onMove: (moduleId: CourseModuleId) => void;
 };
@@ -63,7 +63,7 @@ export default function LessonMoveMenu({
               }
             }}
           >
-            Move lesson
+            Move content
           </button>
           <button
             type="button"

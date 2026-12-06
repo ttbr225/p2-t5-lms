@@ -3,7 +3,7 @@
  *
  * The team treats "class" and "course" interchangeably, so a class is identified
  * by `class_id` (backend naming), whose value is the same as the catalog course's
- * id. A syllabus is the ordered lessons + assignments for that class, shown
+ * id. A syllabus is the ordered lessons + assessments for that class, shown
  * alongside the class's student reviews (components/Reviews/ReviewGrid).
  */
 
@@ -13,12 +13,12 @@ export interface SyllabusLesson {
   durationMinutes: number;
 }
 
-export type AssignmentType = 'Quiz' | 'Lab' | 'Project' | 'Essay';
+export type AssessmentType = 'Quiz' | 'Lab' | 'Project' | 'Essay';
 
-export interface SyllabusAssignment {
+export interface SyllabusAssessment {
   id: number;
   title: string;
-  type: AssignmentType;
+  type: AssessmentType;
   points: number;
   /** Due this many days after the class start date. */
   dueOffsetDays: number;
@@ -31,7 +31,7 @@ export interface ClassSyllabus {
   lessonCount: number;
   totalPoints: number;
   lessons: SyllabusLesson[];
-  assignments: SyllabusAssignment[];
+  assessments: SyllabusAssessment[];
 }
 
 // Route helpers — one place for the path strings (mirrors curriculum.ts).

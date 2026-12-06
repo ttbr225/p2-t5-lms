@@ -1,49 +1,43 @@
 /** @file Defines guest, signed-in, dashboard, and learning-content routes. */
 
 import { Route, Routes } from "react-router";
-import ProtectedRoute from "./components/Routes/ProtectedRoute";
 import GuestRoute from "./components/Routes/GuestRoute";
-
-import DashboardPage from "./pages/DashboardPage";
+import ProtectedRoute from "./components/Routes/ProtectedRoute";
 import CourseManager from "./components/dashboards/Home";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import About from "./pages/About";
-
-import {
-  AssessmentPage,
-  AssessmentsPage,
-  CourseDetailsPage,
-  EnrollmentPage,
-} from "./features/module4/Module4Pages";
-import {
-  TeacherAssignmentRoster,
-  TeacherAssignmentsPage,
-} from "./features/module4/TeacherAssignmentsPage";
-// Course Paths — shelved until the scoped class specs are met; restore for the USP.
-// import {
-//   CurriculumListPage,
-//   CurriculumDetailPage,
-//   CreateCurriculumPage,
-// } from "./features/curriculum/CurriculumPages";
+import ReviewGrid from "./components/Reviews/ReviewGrid";
+import WriteReview from "./components/Reviews/Write_Review";
 import {
   ClassListPage,
   ClassSyllabusPage,
 } from "./features/curriculum/ClassSyllabusPages";
-
+// Course Paths — shelved until the scoped class specs are met; restore for the USP.
+// import {
+//   CreateCurriculumPage,
+//   CurriculumDetailPage,
+//   CurriculumListPage,
+// } from "./features/curriculum/CurriculumPages";
+import AssessmentsPage from "./features/assessments/AssessmentsPage";
+import CourseDetailsPage from "./features/assessments/CourseDetailsPage";
+import EnrollmentPage from "./features/assessments/EnrollmentPage";
+import AssessmentDetailPage from "./features/assessments/AssessmentDetailPage";
+import AssessmentPreviewPage from "./features/assessments/AssessmentPreviewPage";
+import AssessmentAttemptPage from "./features/assessments/AssessmentAttemptPage";
+import AssessmentEditorPage from "./features/assessments/AssessmentEditorPage";
+import AssessmentRosterPage from "./features/assessments/AssessmentRosterPage";
+import AdminPage from "./features/admin/AdminPage";
+import About from "./pages/About";
+import DashboardPage from "./pages/DashboardPage";
 import LessonListPage from "./pages/LessonListPage";
-import NotifcationsPage from "./pages/NotificationsPage";
-import ReviewGrid from "./components/Reviews/ReviewGrid";
-import WriteReview from "./components/Reviews/Write_Review";
-
+import LessonEditorPage from "./pages/Lessons/LessonEditorPage";
 import LessonPreviewPage from "./pages/Lessons/Temp_LessonPreviewPage";
 import Temp_LessonEditorPage from "./pages/Lessons/Temp_LessonEditorPage";
-import CourseModulesPage from "./pages/Modules/CourseModulesPage";
-import ModuleDemoPage from "./pages/Modules/ModuleDemoPage";
-import LessonEditorPage from "./pages/Lessons/LessonEditorPage";
 import SavedLessonPage from "./pages/Lessons/SavedLessonPage";
+import Login from "./pages/Login";
+import ModuleDemoPage from "./pages/Modules/ModuleDemoPage";
+import CourseModulesPage from "./pages/Modules/CourseModulesPage";
+import NotifcationsPage from "./pages/NotificationsPage";
+import Register from "./pages/Register";
 
-/** Connects URLs to pages while preserving the team's existing login guard. */
 function App() {
   return (
     <Routes>
@@ -55,13 +49,13 @@ function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardPage />}>
-          <Route index element={<CourseManager role="student" />} />
+          <Route index element={<CourseManager />} />
           <Route path="enrollment" element={<EnrollmentPage />} />
           <Route path="enrollment/:courseId" element={<CourseDetailsPage />} />
           <Route path="assessments" element={<AssessmentsPage />} />
           <Route
             path="assessments/:assessmentId"
-            element={<AssessmentPage />}
+            element={<AssessmentDetailPage />}
           />
           <Route path="lessons" element={<LessonListPage />} />
           {/* Course Paths — shelved until scoped specs are met; restore as the USP.
@@ -90,60 +84,35 @@ function App() {
           />
         </Route>
 
-        <Route path="/student/dashboard" element={<DashboardPage />}>
-          <Route index element={<CourseManager role="student" />} />
-        </Route>
+        <Route path="/dashboard/management" element={<AdminPage />} />
 
-        <Route path="/teacher/dashboard" element={<DashboardPage teacher />}>
-          <Route index element={<CourseManager role="teacher" />} />
-          <Route path="assignments" element={<TeacherAssignmentsPage />} />
-          <Route
-            path="assignments/:assignmentId"
-            element={<TeacherAssignmentRoster />}
-          />
-        </Route>
-
-        <Route path="/admin/dashboard" element={<DashboardPage />}>
-          <Route index element={<CourseManager role="admin" />} />
-        </Route>
-
-        <Route
-          path="/student/notifications"
-          element={<NotifcationsPage role="student" />}
-        />
-        <Route
-          path="/teacher/notifications"
-          element={<NotifcationsPage role="teacher" />}
-        />
-        <Route
-          path="/admin/notifications"
-          element={<NotifcationsPage role="admin" />}
-        />
+        <Route path="/notifications" element={<NotifcationsPage />} />
 
         <Route path="/lesson-preview" element={<LessonPreviewPage />} />
         <Route path="/lesson-editor-demo" element={<Temp_LessonEditorPage />} />
         <Route path="/module3-demo" element={<ModuleDemoPage />} />
 
-        {(["student", "teacher", "admin"] as const).map((role) => (
-          <Route key={role}>
-            <Route
-              path={`/${role}/courses/:courseId/modules`}
-              element={<CourseModulesPage role={role} />}
-            />
-            <Route
-              path={`/${role}/courses/:courseId/modules/:moduleId/lessons/new`}
-              element={<LessonEditorPage role={role} />}
-            />
-            <Route
-              path={`/${role}/courses/:courseId/modules/:moduleId/lessons/:lessonId/edit`}
-              element={<LessonEditorPage role={role} />}
-            />
-            <Route
-              path={`/${role}/courses/:courseId/lessons/:lessonId`}
-              element={<SavedLessonPage role={role} />}
-            />
-          </Route>
-        ))}
+        <Route path="/dashboard/assessments/:assessmentId/attempts/:attemptId" element={<AssessmentAttemptPage/>}/>
+        <Route path="/dashboard/assessments/:assessmentId/students" element={<AssessmentRosterPage/>}/>
+        <Route path="/dashboard/assessments/:assessmentId/preview" element={<AssessmentPreviewPage/>}/>
+        <Route path="/dashboard/courses/:courseId/modules/:moduleId/assessments/new" element={<AssessmentEditorPage/>}/>
+        <Route path="/dashboard/courses/:courseId/modules/:moduleId/assessments/:assessmentId/edit" element={<AssessmentEditorPage/>}/>
+        <Route
+          path="/dashboard/courses/:courseId/modules"
+          element={<CourseModulesPage />}
+        />
+        <Route
+          path="/dashboard/courses/:courseId/modules/:moduleId/lessons/new"
+          element={<LessonEditorPage />}
+        />
+        <Route
+          path="/dashboard/courses/:courseId/modules/:moduleId/lessons/:lessonId/edit"
+          element={<LessonEditorPage />}
+        />
+        <Route
+          path="/dashboard/courses/:courseId/lessons/:lessonId"
+          element={<SavedLessonPage />}
+        />
       </Route>
     </Routes>
   );

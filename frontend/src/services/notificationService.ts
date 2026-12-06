@@ -1,29 +1,22 @@
 import type {
-    AppNotification, CreateNotificationInput, CurrentUser, SentNotification
+  AppNotification, CreateNotificationInput, CurrentUser, SentNotification
 } from '../components/notifications/types';
-import { getAuthToken } from '../currentUser';
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
-const BASE = '/api/v1/notifications';
+const BASE = '/api/notifications';
 
-function headers(user: CurrentUser): HeadersInit{
-    const token = getAuthToken;
-    if(token){
-        return{'Content-Type': 'application/json', Authorization: `Bearer ${token}`};
-    }
+function headers(): HeadersInit{
     return{
-        'Content-Type': 'application/json',
-        'X-User-Id': String(user.id),
-        'X-User-Role': String(user.role.toUpperCase)
+        'Content-Type': 'application/json'
     };
 }
 
-async function request<T>(user: CurrentUser, path: string, init: RequestInit = {}): Promise<T>{
-    const res = await fetch(BASE + path, {...init, headers: headers(user)});
+async function request<T>(_user: CurrentUser, path: string, init: RequestInit = {}): Promise<T>{
+    const res = await fetch(BASE + path, {...init, headers: headers()});
     if(!res.ok){
         const body = await res.json().catch(() => null);
         const fieldMsg = body?.fieldErrors ? Object.values(body.fieldErrors)[0] : null;
-        throw new Error(body?.message ?? fieldMsg ?? `Request failed (${res.status}`);
+        throw new Error(body?.message ?? fieldMsg ?? `Request failed (${res.status})`);
     }
     return res.status === 204 ? (undefined as T) : res.json();
 }

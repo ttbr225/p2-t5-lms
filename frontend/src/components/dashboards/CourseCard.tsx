@@ -1,22 +1,22 @@
 /** @file Displays a course card and links to its ordered learning content. */
 import { LuBookOpen, LuClock } from "react-icons/lu";
-import type { Course, Role } from "../../types";
 import { Link } from "react-router";
+import type { Course } from "../../types";
 import { courseModulesPath } from "../../features/learningContent/learningContent";
 import "./CourseCard.css";
 
 interface Props {
   course: Course;
-  role?: Role;
 }
 
 const initials = (name: string) =>
   name
     .split(" ")
-    .map((p) => p[0])
+    .map((part) => part[0])
     .join("")
     .slice(0, 2)
     .toUpperCase();
+
 const fmt = (date: Date) =>
   date.toLocaleDateString("en-US", {
     month: "short",
@@ -24,15 +24,15 @@ const fmt = (date: Date) =>
     year: "numeric",
   });
 
-/** Uses the dashboard role for the course-content route; actual authorization belongs on the server. */
-export default function CourseCard({ course, role = "student" }: Props) {
+/** Links to the shared course-content route; authorization is enforced separately. */
+export default function CourseCard({ course }: Props) {
   const [from, to] = course.theme;
 
   return (
     <article className="course-card">
       <div
         className="thumb"
-        style={{ background: `linear-gradient(135deg, ${from}, ${to}` }}
+        style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}
       >
         <span className="thumb-letter">{course.title[0]}</span>
       </div>
@@ -70,7 +70,7 @@ export default function CourseCard({ course, role = "student" }: Props) {
 
         <Link
           className="btn btn-outline btn-block"
-          to={courseModulesPath(role, course.id)}
+          to={courseModulesPath(course.id)}
         >
           View course content
         </Link>

@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import Button from '../../components/Button';
-import { getCourses } from '../../services/courseService';
+import { getCourseCatalog } from '../../services/courseService';
 import type { Course, CourseCategory } from '../../types';
 import {
   createCurriculum,
   getCurricula,
   getCurriculum,
   getCurriculumCourses,
-  type NewCurriculum,
 } from './curriculumService';
 import {
   curriculumCreatePath,
@@ -16,6 +15,7 @@ import {
   curriculumPath,
   type Curriculum,
   type CurriculumLevel,
+  type NewCurriculum,
 } from './curriculum';
 import './curriculum.css';
 
@@ -175,10 +175,15 @@ export function CreateCurriculumPage() {
   const [selected, setSelected] = useState<number[]>([]);
   const [errors, setErrors] = useState<{ title?: string; courses?: string }>({});
   const [submitting, setSubmitting] = useState(false);
+  const [courseLoadError, setCourseLoadError] = useState('');
 
   useEffect(() => {
     let active = true;
-    getCourses().then((value) => { if (active) setCourses(value); });
+    getCourseCatalog()
+      .then((value) => { if (active) setCourses(value); })
+      .catch((failure: Error) => {
+        if (active) setCourseLoadError(failure.message);
+      });
     return () => { active = false; };
   }, []);
 
@@ -266,6 +271,7 @@ export function CreateCurriculumPage() {
             Courses{selected.length > 0 ? ` (${selected.length} selected)` : ''}
           </legend>
           {errors.courses && <p className="text-xs text-red-500">{errors.courses}</p>}
+          {courseLoadError && <p role="alert">{courseLoadError}</p>}
           <div className="curriculum-picker-grid">
             {courses.map((course) => (
               <label

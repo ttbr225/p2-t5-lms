@@ -45,6 +45,7 @@ public class SecurityConfig {
 
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
+                    "/api/courses",
                     "/api/auth/register",
                     "/api/auth/login",
                     "/api/auth/logout",
@@ -67,7 +68,7 @@ public class SecurityConfig {
 
         config.setAllowedOrigins(List.of("http://localhost:5173"));
         config.setAllowedMethods(
-            List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
+            List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH")
         );
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);

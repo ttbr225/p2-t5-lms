@@ -8,12 +8,16 @@ type Props = {
   description: string;
   confirmLabel: string;
   pending: boolean;
+  confirmTone?: "danger" | "create";
+  pendingLabel?: string;
   error?: string;
   onCancel: () => void;
   onConfirm: () => void;
 };
 /** The browser dialog handles focus trapping and restores focus when it closes. */
 export default function ConfirmationDialog({
+  confirmTone = "danger",
+  pendingLabel = "Deleting…",
   title,
   description,
   confirmLabel,
@@ -77,11 +81,11 @@ export default function ConfirmationDialog({
         </button>
         <button
           type="button"
-          className="learning-button learning-button--danger"
+          className={`learning-button learning-button--${confirmTone}`}
           disabled={pending}
           onClick={onConfirm}
         >
-          {pending ? "Deleting…" : confirmLabel}
+          {pending ? pendingLabel : confirmLabel}
         </button>
       </div>
     </dialog>

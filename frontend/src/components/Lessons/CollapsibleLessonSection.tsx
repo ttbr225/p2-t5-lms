@@ -8,6 +8,7 @@ type CollapsibleLessonSectionProps = {
   title: string;
   icon: ReactNode;
   children: ReactNode;
+  onToggle?: (open: boolean) => void;
 };
 
 /**
@@ -18,9 +19,10 @@ export default function CollapsibleLessonSection({
   title,
   icon,
   children,
+  onToggle,
 }: CollapsibleLessonSectionProps) {
   return (
-    <details className="lesson-accordion">
+    <details className="lesson-accordion" onToggle={(event) => onToggle?.(event.currentTarget.open)}>
       <summary className="lesson-accordion__summary">
         <h2 className="lesson-accordion__heading">
           <span className="lesson-accordion__icon" aria-hidden="true">

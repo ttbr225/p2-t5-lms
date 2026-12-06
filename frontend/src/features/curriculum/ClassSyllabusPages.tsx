@@ -1,13 +1,17 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
-import ReviewGrid from '../../components/Reviews/ReviewGrid';
-import WriteReview from '../../components/Reviews/Write_Review';
-import { getCurrentUser } from '../../currentUser';
-import { getCourses } from '../../services/courseService';
-import type { Course } from '../../types';
-import { getClassSyllabus } from './classSyllabusService';
-import { classesPath, classSyllabusPath, type ClassSyllabus } from './classSyllabus';
-import './classSyllabus.css';
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router";
+import ReviewGrid from "../../components/Reviews/ReviewGrid";
+import WriteReview from "../../components/Reviews/Write_Review";
+import { getCurrentUser } from "../../currentUser";
+import { getCourses } from "../../services/courseService";
+import type { Course } from "../../types";
+import { getClassSyllabus } from "./classSyllabusService";
+import {
+  classesPath,
+  classSyllabusPath,
+  type ClassSyllabus,
+} from "./classSyllabus";
+import "./classSyllabus.css";
 
 function LoadStatus({ error }: { error: string }) {
   return error ? <p role="alert">{error}</p> : <p role="status">Loading…</p>;
@@ -16,14 +20,20 @@ function LoadStatus({ error }: { error: string }) {
 /** Lists classes (= courses); each links to its syllabus. */
 export function ClassListPage() {
   const [classes, setClasses] = useState<Course[]>();
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
     getCourses()
-      .then((value) => { if (active) setClasses(value); })
-      .catch((failure: Error) => { if (active) setError(failure.message); });
-    return () => { active = false; };
+      .then((value) => {
+        if (active) setClasses(value);
+      })
+      .catch((failure: Error) => {
+        if (active) setError(failure.message);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -31,7 +41,8 @@ export function ClassListPage() {
       <header className="syllabus-list-head">
         <h1>Classes</h1>
         <p className="syllabus-subtitle">
-          Pick a class to see its syllabus — lessons, assignments, and student reviews.
+          Pick a class to see its syllabus — lessons, assessments, and student
+          reviews.
         </p>
       </header>
 
@@ -41,12 +52,21 @@ export function ClassListPage() {
         <ul className="syllabus-class-grid">
           {classes.map((cls) => (
             <li key={cls.id}>
-              <Link className="syllabus-class-card" to={classSyllabusPath(cls.id)}>
-                <span className="syllabus-class-cat" style={{ color: cls.theme[1] }}>
+              <Link
+                className="syllabus-class-card"
+                to={classSyllabusPath(cls.id)}
+              >
+                <span
+                  className="syllabus-class-cat"
+                  style={{ color: cls.theme[1] }}
+                >
                   {cls.category}
                 </span>
                 <h2>{cls.title}</h2>
-                <p>{cls.instructor} · {cls.lessons} lessons · {cls.durationHours}h</p>
+                <p>
+                  {cls.instructor} · {cls.lessons} lessons · {cls.durationHours}
+                  h
+                </p>
               </Link>
             </li>
           ))}
@@ -62,50 +82,61 @@ export function ClassListPage() {
  * enrollment so every audience view is demoable; swap `viewer` for real data later.
  */
 type ViewerState =
-  | 'student-unenrolled'
-  | 'student-enrolled'
-  | 'teacher-owner'
-  | 'teacher-other';
+  | "student-unenrolled"
+  | "student-enrolled"
+  | "teacher-owner"
+  | "teacher-other";
 
 const VIEWER_OPTIONS: ReadonlyArray<{ value: ViewerState; label: string }> = [
-  { value: 'student-unenrolled', label: 'Student · not enrolled' },
-  { value: 'student-enrolled', label: 'Student · enrolled' },
-  { value: 'teacher-owner', label: 'Teacher/Admin · this class' },
-  { value: 'teacher-other', label: 'Teacher · other class' },
+  { value: "student-unenrolled", label: "Student · not enrolled" },
+  { value: "student-enrolled", label: "Student · enrolled" },
+  { value: "teacher-owner", label: "Teacher/Admin · this class" },
+  { value: "teacher-other", label: "Teacher · other class" },
 ];
 
-/** One class: its syllabus (lessons + assignments) and its student reviews. */
+/** One class: its syllabus (lessons + assessments) and its student reviews. */
 export function ClassSyllabusPage() {
   const { classId } = useParams();
   const id = Number(classId);
+
+  return <ClassSyllabusContent key={id} id={id} />;
+}
+
+/** Keeps each class's loaded data and page controls in separate React state. */
+function ClassSyllabusContent({ id }: { id: number }) {
   const [course, setCourse] = useState<Course>();
   const [syllabus, setSyllabus] = useState<ClassSyllabus>();
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [notFound, setNotFound] = useState(false);
 
-  const [viewer, setViewer] = useState<ViewerState>('student-unenrolled');
-  const [enrollMessage, setEnrollMessage] = useState('');
+  const [viewer, setViewer] = useState<ViewerState>("student-unenrolled");
+  const [enrollMessage, setEnrollMessage] = useState("");
   const [writingReview, setWritingReview] = useState(false);
 
   useEffect(() => {
     let active = true;
-    setEnrollMessage('');
-    setWritingReview(false);
-    Promise.all([getCourses(), getClassSyllabus(id)])
-      .then(([allCourses, found]) => {
+    getCourses()
+      .then((allCourses) => {
         if (!active) return;
         const match = allCourses.find((c) => c.id === id);
-        if (!match || !found) { setNotFound(true); return; }
+        if (!match) {
+          setNotFound(true);
+          return;
+        }
         setCourse(match);
-        setSyllabus(found);
+        setSyllabus(getClassSyllabus(match));
       })
-      .catch((failure: Error) => { if (active) setError(failure.message); });
-    return () => { active = false; };
+      .catch((failure: Error) => {
+        if (active) setError(failure.message);
+      });
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   function selectViewer(next: ViewerState) {
     setViewer(next);
-    setEnrollMessage('');
+    setEnrollMessage("");
     setWritingReview(false);
   }
 
@@ -132,7 +163,7 @@ export function ClassSyllabusPage() {
           <button
             key={opt.value}
             type="button"
-            className={`syllabus-preview-btn${viewer === opt.value ? ' is-active' : ''}`}
+            className={`syllabus-preview-btn${viewer === opt.value ? " is-active" : ""}`}
             aria-pressed={viewer === opt.value}
             onClick={() => selectViewer(opt.value)}
           >
@@ -147,44 +178,61 @@ export function ClassSyllabusPage() {
         <>
           <header className="syllabus-head">
             <div>
-              <span className="syllabus-class-cat" style={{ color: course.theme[1] }}>
+              <span
+                className="syllabus-class-cat"
+                style={{ color: course.theme[1] }}
+              >
                 {course.category} · {course.instructor}
               </span>
               <h1>{course.title}</h1>
               <p>{course.description}</p>
             </div>
             <div className="syllabus-head-actions">
-              {viewer === 'student-unenrolled' && (
+              {viewer === "student-unenrolled" && (
                 <button
                   type="button"
                   className="btn btn-dark"
                   onClick={() => {
-                    selectViewer('student-enrolled');
+                    selectViewer("student-enrolled");
                     setEnrollMessage(`You are enrolled in ${course.title}.`);
                   }}
                 >
                   Enroll in class
                 </button>
               )}
-              {viewer === 'student-enrolled' && (
+              {viewer === "student-enrolled" && (
                 <span className="syllabus-pill is-enrolled">✓ Enrolled</span>
               )}
-              {viewer === 'teacher-owner' && (
-                <span className="syllabus-pill is-owner">You teach this class</span>
+              {viewer === "teacher-owner" && (
+                <span className="syllabus-pill is-owner">
+                  You teach this class
+                </span>
               )}
-              {viewer === 'teacher-other' && (
-                <span className="syllabus-pill is-muted">Viewing as faculty</span>
+              {viewer === "teacher-other" && (
+                <span className="syllabus-pill is-muted">
+                  Viewing as faculty
+                </span>
               )}
-              {enrollMessage && <p role="status" className="syllabus-enroll-msg">{enrollMessage}</p>}
+              {enrollMessage && (
+                <p role="status" className="syllabus-enroll-msg">
+                  {enrollMessage}
+                </p>
+              )}
             </div>
           </header>
 
-          {viewer === 'teacher-owner' && (
+          {viewer === "teacher-owner" && (
             <div className="syllabus-manage">
               <span className="syllabus-manage-label">Instructor tools</span>
-              <button type="button" className="btn btn-outline">Edit syllabus</button>
-              <button type="button" className="btn btn-outline">Add assignment</button>
-              <button type="button" className="btn btn-outline">Manage roster</button>
+              <button type="button" className="btn btn-outline">
+                Edit syllabus
+              </button>
+              <button type="button" className="btn btn-outline">
+                Add assessment
+              </button>
+              <button type="button" className="btn btn-outline">
+                Manage roster
+              </button>
               <span className="syllabus-note">wired in Sprint 2</span>
             </div>
           )}
@@ -192,21 +240,28 @@ export function ClassSyllabusPage() {
           <div className="syllabus-cols">
             <section className="syllabus-col">
               <h2 className="syllabus-section-title">
-                Lessons <span className="syllabus-badge">{syllabus.lessonCount}</span>
+                Lessons{" "}
+                <span className="syllabus-badge">{syllabus.lessonCount}</span>
               </h2>
               {syllabus.lessonCount > syllabus.lessons.length && (
                 <p className="syllabus-note">
-                  Showing the first {syllabus.lessons.length} of {syllabus.lessonCount}.
+                  Showing the first {syllabus.lessons.length} of{" "}
+                  {syllabus.lessonCount}.
                 </p>
               )}
               <ol className="syllabus-rows">
                 {syllabus.lessons.map((lesson) => (
                   <li key={lesson.id} className="m4-card syllabus-row">
-                    <span className="syllabus-step" style={{ background: course.theme[1] }}>
+                    <span
+                      className="syllabus-step"
+                      style={{ background: course.theme[1] }}
+                    >
                       {lesson.id}
                     </span>
                     <span className="syllabus-row-title">{lesson.title}</span>
-                    <span className="syllabus-row-meta">{lesson.durationMinutes} min</span>
+                    <span className="syllabus-row-meta">
+                      {lesson.durationMinutes} min
+                    </span>
                   </li>
                 ))}
               </ol>
@@ -214,14 +269,23 @@ export function ClassSyllabusPage() {
 
             <section className="syllabus-col">
               <h2 className="syllabus-section-title">
-                Assignments <span className="syllabus-badge">{syllabus.totalPoints} pts</span>
+                Assessments{" "}
+                <span className="syllabus-badge">
+                  {syllabus.totalPoints} pts
+                </span>
               </h2>
               <ul className="syllabus-rows">
-                {syllabus.assignments.map((a) => (
+                {syllabus.assessments.map((a) => (
                   <li key={a.id} className="m4-card syllabus-row">
-                    <span className={`syllabus-tag tag-${a.type.toLowerCase()}`}>{a.type}</span>
+                    <span
+                      className={`syllabus-tag tag-${a.type.toLowerCase()}`}
+                    >
+                      {a.type}
+                    </span>
                     <span className="syllabus-row-title">{a.title}</span>
-                    <span className="syllabus-row-meta">{a.points} pts · due day {a.dueOffsetDays}</span>
+                    <span className="syllabus-row-meta">
+                      {a.points} pts · due day {a.dueOffsetDays}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -230,11 +294,11 @@ export function ClassSyllabusPage() {
 
           <section className="syllabus-reviews">
             <h2 className="syllabus-section-title">Student Reviews</h2>
-            {viewer === 'student-enrolled' && (
+            {viewer === "student-enrolled" && (
               <div className="syllabus-review-write">
                 {writingReview ? (
                   <WriteReview
-                    userId={getCurrentUser('student').id}
+                    userId={getCurrentUser("student").id}
                     classId={id}
                     className={course.title}
                     instructorName={course.instructor}

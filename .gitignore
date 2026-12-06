@@ -40,3 +40,6 @@ target/
 
 # local settings
 .vscode/settings.json
+
+# Local MongoDB storage, kept out of Git.
+NoSQL/.runtime/

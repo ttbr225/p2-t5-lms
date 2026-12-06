@@ -57,8 +57,14 @@ public class Users {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDate createdAt;
 
+    @Column(name = "created_by")
+    private Integer createdBy;
+
     @Column(name = "updated_at")
     private LocalDate updatedAt;
+
+    @Column(name = "modified_by")
+    private Integer modifiedBy;
 
     public Users() {
     }
@@ -131,11 +137,27 @@ public class Users {
         this.createdAt = createdAt;
     }
 
+    public Integer getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(Integer createdBy) {
+        this.createdBy = createdBy;
+    }
+
     public LocalDate getUpdatedAt() {
         return updatedAt;
     }
 
     public void setUpdatedAt(LocalDate updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public Integer getModifiedBy() {
+        return modifiedBy;
+    }
+
+    public void setModifiedBy(Integer modifiedBy) {
+        this.modifiedBy = modifiedBy;
     }
 }
