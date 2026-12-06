@@ -89,7 +89,7 @@ return(
     <section>
         <div className = "page-header">
             <div>
-                <h1 className = "page-title">Dashboard</h1>
+                <h1 className = "page-title">{role.charAt(0).toUpperCase() + role.slice(1)} Dashboard</h1>
             </div>
             <div className = "header-actions">
                 {role === 'admin' && (
