@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import NotificationCenter from '../components/notifications/NotificationCenter';
 import type { CourseOption } from '../components/notifications/types';
 import { useAuth } from '../hooks/useAuth';
-import { getCourseCatalog } from '../services/courseService';
+import { getCourseCatalog, getTeachingCourses } from '../services/courseService';
 import '../styles/dashboard-theme.css';
 import type { Role } from '../types';
 
@@ -17,7 +17,8 @@ export default function NotifcationsPage(){
 
     useEffect(() => {
         if(role === 'student') return;
-        getCourseCatalog()
+        const coursesRequest = role === 'teacher' ? getTeachingCourses() : getCourseCatalog();
+        coursesRequest
             .then((list) => setCourses(list.map((c) => ({id: c.id, title: c.title}))))
             .catch((failure: Error) => setCourseError(failure.message));
     }, [role]);
