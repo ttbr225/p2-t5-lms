@@ -37,3 +37,6 @@ target/
 
 # Java compiled files
 *.class
+
+# Local MongoDB storage, kept out of Git.
+NoSQL/.runtime/
