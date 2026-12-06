@@ -37,3 +37,6 @@ target/
 
 # Java compiled files
 *.class
+
+# local settings
+.vscode/settings.json

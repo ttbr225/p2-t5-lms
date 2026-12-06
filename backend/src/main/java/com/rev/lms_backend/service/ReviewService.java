@@ -176,6 +176,17 @@ public class ReviewService {
         return reaction == null || "LIKE".equals(reaction) || "DISLIKE".equals(reaction);
     }
 
+    /**
+     * Average overall rating for a single class (subscores ignored), rounded to
+     * one decimal, plus the review count. Returns 0.0 / 0 when there are none.
+     */
+    public ReviewAverageDTO getAverageRating(Integer classId) {
+        Double average = reviewRepository.averageRatingByClassId(classId);
+        long count = reviewRepository.countByClassId(classId);
+        double rounded = average == null ? 0.0 : Math.round(average * 10.0) / 10.0;
+        return new ReviewAverageDTO(classId, rounded, count);
+    }
+
     public void deleteReview(Integer id) {
         // TODO
     }
