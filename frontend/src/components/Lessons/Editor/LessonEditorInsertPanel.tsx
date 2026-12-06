@@ -122,7 +122,7 @@ export default function LessonEditorInsertPanel({
           {isImage ? "Insert image" : "Apply link"}
         </button>
         <button
-          className="lesson-editor__action lesson-editor__action--secondary"
+          className="lesson-editor__action lesson-editor__action--danger"
           type="button"
           onClick={() => {
             onClose();

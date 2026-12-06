@@ -12,6 +12,7 @@ import "../../../styles/Lessons/LessonEditorSyntax.css";
 /** Initial document and the callback that receives each updated JSON document. */
 type LessonRichTextEditorProps = {
   initialContent: JSONContent;
+  label?: string;
   onChange: (content: JSONContent) => void;
 };
 
@@ -22,6 +23,7 @@ type LessonRichTextEditorProps = {
  */
 export default function LessonRichTextEditor({
   initialContent,
+  label = "Lesson content",
   onChange,
 }: LessonRichTextEditorProps) {
   const extensions = useMemo(() => createLessonEditorExtensions(), []);
@@ -33,7 +35,7 @@ export default function LessonRichTextEditor({
         class: "lesson-rich-content lesson-editor__document",
         role: "textbox",
         "aria-multiline": "true",
-        "aria-label": "Lesson content",
+        "aria-label": label,
         spellcheck: "true",
       },
     },
