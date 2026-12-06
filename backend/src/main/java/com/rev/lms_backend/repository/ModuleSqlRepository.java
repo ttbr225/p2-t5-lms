@@ -65,4 +65,78 @@ public class ModuleSqlRepository {
         jdbc.update("UPDATE classes SET lesson_count = (SELECT COUNT(*) FROM module_items WHERE class_id = ? AND kind = 'LESSON') WHERE class_id = ?", courseId, courseId);
     }
 
+    /** Serializes organization changes within one course, without blocking other courses. */
+    public void lockCourse(int courseId) {
+        var rows = jdbc.query("SELECT class_id FROM classes WHERE class_id = ? FOR UPDATE",
+            (row, index) -> row.getInt("class_id"), courseId);
+        if (rows.isEmpty()) throw new org.springframework.web.server.ResponseStatusException(
+            org.springframework.http.HttpStatus.NOT_FOUND, "Course not found.");
+    }
+
+    /** Reads the context needed by the new-lesson editor without loading all course items. */
+    public Optional<ModuleSummary> findModule(int courseId, String moduleId) {
+        return jdbc.query("SELECT module_id, name, position FROM course_modules WHERE class_id = ? AND module_id = ?",
+            (row, index) -> new ModuleSummary(row.getString("module_id"), row.getString("name"),
+                row.getInt("position"), List.of()), courseId, moduleId).stream().findFirst();
+    }
+
+    /** Resolves membership and the module name together for an existing lesson editor. */
+    public Optional<ModuleSummary> findLessonModuleSummary(int courseId, String lessonId) {
+        return jdbc.query("""
+            SELECT m.module_id, m.name, m.position FROM course_modules m
+            JOIN module_items i ON i.module_id = m.module_id AND i.class_id = m.class_id
+            WHERE i.class_id = ? AND i.lesson_id = ? AND i.kind = 'LESSON'
+            """, (row, index) -> new ModuleSummary(row.getString("module_id"), row.getString("name"),
+                row.getInt("position"), List.of()), courseId, lessonId).stream().findFirst();
+    }
+
+    /** Adds a named grouping object with its own UUID, independent of repeated names. */
+    public void insertModule(int courseId, String moduleId, String name, int authorId) {
+        Integer position = jdbc.queryForObject("SELECT COALESCE(MAX(position), -1) + 1 FROM course_modules WHERE class_id = ?", Integer.class, courseId);
+        jdbc.update("INSERT INTO course_modules (module_id, class_id, name, position, created_by) VALUES (?, ?, ?, ?, ?)",
+            moduleId, courseId, name, position == null ? 0 : position, authorId);
+    }
+
+    /** Renames display text without changing any content references. */
+    public void renameModule(int courseId, String moduleId, String name) {
+        jdbc.update("UPDATE course_modules SET name = ? WHERE class_id = ? AND module_id = ?", name, courseId, moduleId);
+    }
+
+    /** Counts both registered content and assessment metadata owned by the other feature. */
+    public boolean hasModuleContent(int courseId, String moduleId) {
+        Integer count = jdbc.queryForObject("""
+            SELECT (SELECT COUNT(*) FROM module_items WHERE class_id = ? AND module_id = ?)
+                 + (SELECT COUNT(*) FROM assessments WHERE class_id = ? AND module_id = ?)
+            """, Integer.class, courseId, moduleId, courseId, moduleId);
+        return count != null && count > 0;
+    }
+
+    /** Removes an already-checked empty module; never cascades into lessons or assessments. */
+    public void deleteEmptyModule(int courseId, String moduleId) {
+        jdbc.update("DELETE FROM course_modules WHERE class_id = ? AND module_id = ?", courseId, moduleId);
+    }
+
+    /** Applies a validated complete module order inside the current SQL transaction. */
+    public void setModuleOrder(int courseId, List<String> ids) {
+        for (int index = 0; index < ids.size(); index++)
+            jdbc.update("UPDATE course_modules SET position = ? WHERE class_id = ? AND module_id = ?", index, courseId, ids.get(index));
+    }
+
+    /** Applies a validated mixed lesson/assessment order within one module. */
+    public void setItemOrder(int courseId, String moduleId, List<String> ids) {
+        for (int index = 0; index < ids.size(); index++)
+            jdbc.update("UPDATE module_items SET position = ? WHERE class_id = ? AND module_id = ? AND item_id = ?", index, courseId, moduleId, ids.get(index));
+    }
+
+    /** Changes only the containing module, keeping the same lesson and row identities. */
+    public void moveLesson(int courseId, String lessonId, String targetId) {
+        jdbc.update("UPDATE module_items SET module_id = ? WHERE class_id = ? AND lesson_id = ? AND kind = 'LESSON'", targetId, courseId, lessonId);
+    }
+
+    /** Removes the course reference; the Mongo document is archived separately for recovery. */
+    public void deleteLessonReference(int courseId, String lessonId) {
+        jdbc.update("DELETE FROM module_items WHERE class_id = ? AND lesson_id = ? AND kind = 'LESSON'", courseId, lessonId);
+        jdbc.update("UPDATE classes SET lesson_count = (SELECT COUNT(*) FROM module_items WHERE class_id = ? AND kind = 'LESSON') WHERE class_id = ?", courseId, courseId);
+    }
+
 }

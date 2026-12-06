@@ -6,7 +6,6 @@ import type { Lesson } from "../../interfaces/Lessons/Lesson";
 import type { LearningActor } from "../../features/learningContent/learningContent";
 import { courseModulesPath, lessonEditorPath } from "../../features/learningContent/learningContent";
 import { useAuth } from "../../hooks/useAuth";
-import { usePublishedCourseModules } from "../../hooks/usePublishedCourseModules";
 import { useLessonEditor } from "../../hooks/useLessonEditor";
 import { toFrontendRole } from "../../utils/toFrontendRole";
 import { createDatabaseLesson, saveDatabaseLesson } from "../../api/lessonEditorApi";
@@ -18,8 +17,7 @@ export default function LessonEditorPage({ role }: { role: Role }) {
   const { courseId: rawId, moduleId, lessonId } = useParams();
   const courseId = Number(rawId);
   const { user, loading: authLoading } = useAuth();
-  const { data: course, error: courseError, loading: courseLoading } = usePublishedCourseModules(courseId, true);
-  const { data: editor, error: editorError, loading: editorLoading } = useLessonEditor(courseId, lessonId);
+  const { data: editor, module, error: editorError, loading: editorLoading } = useLessonEditor(courseId, lessonId, moduleId);
   const location = useLocation();
   const blankLesson = useMemo<Lesson>(() => ({ id: crypto.randomUUID(), moduleId: moduleId ?? "", name: "",
     learningObjectives: [""], description: { type: "doc", content: [{ type: "paragraph" }] } }), [moduleId]);
@@ -29,23 +27,21 @@ export default function LessonEditorPage({ role }: { role: Role }) {
   const backTo = `${courseModulesPath(actualRole, courseId)}?view=edit`;
   if (role !== actualRole && moduleId)
     return <Navigate to={lessonEditorPath(actualRole, courseId, moduleId, lessonId)} replace />;
-  const module = course?.modules.find((entry) => entry.id === moduleId);
-  const failure = courseError ?? editorError ?? (course && !course.canManage ? "You cannot edit this course." :
-    course && !module ? "Module not found in this course." : undefined);
+  const failure = editorError ?? (!moduleId || !Number.isInteger(courseId) || courseId < 1 ? "Choose a valid course and module." : undefined);
   if (failure) return <main className="learning-page"><div className="learning-container">
     <p className="learning-error" role="alert">{failure}</p><Link className="learning-back" to={backTo}>Back to course modules</Link>
   </div></main>;
-  if (courseLoading || editorLoading || !module || lessonId && !editor) return <p role="status">Loading lesson editor…</p>;
+  if (editorLoading || !module || lessonId && !editor) return <p role="status">Loading lesson editor…</p>;
   if (editor && editor.moduleId !== moduleId)
     return <Navigate to={lessonEditorPath(actualRole, courseId, editor.moduleId, editor.id)} replace />;
-  const actor: LearningActor = { id: user.userId, role: actualRole, teachingCourseIds: course?.canManage ? [courseId] : [] };
+  const actor: LearningActor = { id: user.userId, role: actualRole, teachingCourseIds: [courseId] };
   const initialLesson: Lesson = editor ? { ...editor.draft, id: editor.id, moduleId: editor.moduleId } : blankLesson;
   return <LessonEditorForm key={`${location.pathname}:${user.userId}:${editor?.version ?? "new"}`}
-    initialLesson={initialLesson} courseId={courseId} actor={actor} isNew={!lessonId} moduleName={module.name}
+    initialLesson={initialLesson} courseId={courseId} actor={actor} isNew={!lessonId} moduleName={module.moduleName}
     onSave={async (lesson, publish) => {
       try {
         if (lessonId && editor) await saveDatabaseLesson(courseId, lesson, editor.version, publish);
-        else await createDatabaseLesson(courseId, module.id, lesson, publish);
+        else await createDatabaseLesson(courseId, module.moduleId, lesson, publish);
       } catch (error) { throw new Error(getLearningContentErrorMessage(error, "save"), { cause: error }); }
     }} />;
 }

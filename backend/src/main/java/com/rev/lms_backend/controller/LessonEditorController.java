@@ -3,6 +3,7 @@ package com.rev.lms_backend.controller;
 import com.rev.lms_backend.dto.request.CreateLessonRequest;
 import com.rev.lms_backend.dto.request.SaveLessonRequest;
 import com.rev.lms_backend.dto.response.LessonEditorResponse;
+import com.rev.lms_backend.dto.response.ModuleEditorContext;
 import com.rev.lms_backend.service.LessonEditorService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -21,6 +22,12 @@ public class LessonEditorController {
     public LessonEditorResponse editor(Principal principal, @PathVariable("courseId") int courseId,
                                         @PathVariable("lessonId") String lessonId) {
         return service.load(principal, courseId, lessonId);
+    }
+    /** Gets permission-checked new-lesson context without loading a full course list. */
+    @GetMapping("/modules/{moduleId}/editor")
+    public ModuleEditorContext moduleContext(Principal principal, @PathVariable("courseId") int courseId,
+                                              @PathVariable("moduleId") String moduleId) {
+        return service.moduleContext(principal, courseId, moduleId);
     }
     /** Creates a lesson with a server-generated UUID and creation audit values. */
     @PostMapping(path = "/modules/{moduleId}/lessons", consumes = MediaType.APPLICATION_JSON_VALUE)

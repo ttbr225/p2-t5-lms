@@ -8,6 +8,7 @@ import com.rev.lms_backend.dto.response.CourseModulesResponse;
 import com.rev.lms_backend.dto.response.ModuleItemSummary;
 import com.rev.lms_backend.dto.response.ModuleSummary;
 import com.rev.lms_backend.dto.response.PublishedLessonResponse;
+import com.rev.lms_backend.dto.response.LessonListingSummary;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -46,17 +47,29 @@ public class ModuleContentService {
         List<ModuleItemSummary> items = modules.findItems(courseId);
         List<String> lessonIds = items.stream().filter(item -> "lesson".equals(item.kind()))
             .map(ModuleItemSummary::lessonId).toList();
-        Map<String, String> titles = editing ? lessons.findDraftTitles(courseId, lessonIds) : lessons.findPublishedTitles(courseId, lessonIds);
+        Map<String, LessonListingSummary> draftSummaries = editing
+            ? lessons.findEditorSummaries(courseId, lessonIds) : Map.of();
+        Map<String, String> titles = editing ? Map.of() : lessons.findPublishedTitles(courseId, lessonIds);
         Map<String, List<ModuleItemSummary>> grouped = new LinkedHashMap<>();
         for (ModuleSummary header : headers) grouped.put(header.id(), new ArrayList<>());
         for (ModuleItemSummary item : items) {
             List<ModuleItemSummary> group = grouped.get(item.moduleId());
             if (group == null) continue;
-            String title = "lesson".equals(item.kind()) ? titles.get(item.lessonId()) : item.title();
+            String title = item.title();
+            String status = "";
+            if ("lesson".equals(item.kind())) {
+                if (editing) {
+                    LessonListingSummary summary = draftSummaries.get(item.lessonId());
+                    title = summary == null ? null : summary.title();
+                    status = summary == null ? "" : summary.status();
+                } else {
+                    title = titles.get(item.lessonId());
+                }
+            }
             // Unpublished/missing lessons and invalid external references do not appear as readable links.
             if (title == null || title.isBlank()) continue;
             group.add(new ModuleItemSummary(item.id(), item.moduleId(), item.kind(), item.lessonId(),
-                item.assessmentId(), item.position(), title));
+                item.assessmentId(), item.position(), title, status));
         }
         List<ModuleSummary> result = headers.stream().map(header -> new ModuleSummary(
             header.id(), header.name(), header.position(), List.copyOf(grouped.get(header.id())))).toList();

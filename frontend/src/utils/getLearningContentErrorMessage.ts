@@ -4,6 +4,10 @@ import { isAxiosError } from "axios";
 /** Gives useful next steps without showing database errors or credentials. */
 export function getLearningContentErrorMessage(error: unknown, action: "load" | "save" = "load"): string {
   if (isAxiosError(error)) {
+    const body: unknown = error.response?.data;
+    if (error.response && error.response.status >= 400 && error.response.status < 500 &&
+        typeof body === "object" && body !== null && "message" in body && typeof body.message === "string")
+      return body.message;
     if (error.response?.status === 401)
       return "Your session has expired. Refresh the page to sign in again.";
     if (error.response?.status === 403)

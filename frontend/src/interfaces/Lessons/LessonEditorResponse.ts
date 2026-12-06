@@ -4,6 +4,7 @@ import type { Lesson } from "./Lesson";
 export interface LessonEditorResponse {
   id: string;
   moduleId: string;
+  moduleName: string;
   courseId: number;
   version: number;
   draft: Omit<Lesson, "id" | "moduleId">;

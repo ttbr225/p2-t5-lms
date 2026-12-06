@@ -1,6 +1,7 @@
 /** Tests authorization, server author IDs, versions, and SQL transaction failure handling. */
 package com.rev.lms_backend.service;
 import com.rev.lms_backend.model.Users;
+import com.rev.lms_backend.dto.response.ModuleSummary;
 import com.rev.lms_backend.repository.LessonMongoRepository;
 import com.rev.lms_backend.repository.ModuleSqlRepository;
 import org.bson.Document;
@@ -31,7 +32,8 @@ class LessonEditorServiceTest {
         when(transactions.getTransaction(any(TransactionDefinition.class))).thenReturn(new SimpleTransactionStatus());
         service=new LessonEditorService(access,modules,lessons,transactions);
         Users teacher=new Users();teacher.setUserId(1);when(access.requireManager(principal,2)).thenReturn(teacher);
-        when(modules.findLessonModule(2,LESSON)).thenReturn(Optional.of(MODULE));
+        when(modules.findLessonModuleSummary(2,LESSON)).thenReturn(Optional.of(new ModuleSummary(MODULE,"Basics",0,List.of())));
+        when(modules.findModule(2,MODULE)).thenReturn(Optional.of(new ModuleSummary(MODULE,"Basics",0,List.of())));
     }
     private Map<String,Object> content(){return Map.of("name","Java lesson","learningObjectives",List.of("Explain variables"),
         "description",Map.of("type","doc","content",List.of(Map.of("type","paragraph","content",List.of(Map.of("type","text","text","An explanation."))))));}
@@ -44,12 +46,12 @@ class LessonEditorServiceTest {
         verifyNoInteractions(modules,lessons,transactions);
     }
     @Test void loadRequiresSqlMembershipBeforeMongo(){
-        when(modules.findLessonModule(2,LESSON)).thenReturn(Optional.empty());
+        when(modules.findLessonModuleSummary(2,LESSON)).thenReturn(Optional.empty());
         assertEquals(HttpStatus.NOT_FOUND,assertThrows(ResponseStatusException.class,()->service.load(principal,2,LESSON)).getStatusCode());verifyNoInteractions(lessons);
     }
     @Test void loadReturnsVersionAndBothSnapshots(){
         when(lessons.findEditable(2,LESSON)).thenReturn(doc(LESSON));
-        var result=service.load(principal,2,LESSON);assertEquals(1,result.version());assertEquals(MODULE,result.moduleId());assertNull(result.published());
+        var result=service.load(principal,2,LESSON);assertEquals(1,result.version());assertEquals(MODULE,result.moduleId());assertNull(result.published());assertEquals("Basics",result.moduleName());
     }
     @Test void createUsesFreshUuidAndAuthenticatedAuthor(){
         when(lessons.insertLesson(eq(2),eq(MODULE),anyString(),anyMap(),eq(false),eq(1))).thenAnswer(call->doc(call.getArgument(2)));

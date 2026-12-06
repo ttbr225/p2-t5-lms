@@ -8,4 +8,5 @@ export interface PublishedModuleItem {
   assessmentId: number | null;
   position: number;
   title: string;
+  status?: "Draft" | "Published" | "Draft changes" | "";
 }

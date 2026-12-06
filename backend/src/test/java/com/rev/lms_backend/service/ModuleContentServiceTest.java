@@ -93,10 +93,11 @@ class ModuleContentServiceTest {
     @Test void editorModeUsesDraftTitlesAndReportsPermission() {
         when(modules.findModules(2)).thenReturn(List.of(new ModuleSummary(MODULE,"Basics",0,List.of())));
         when(modules.findItems(2)).thenReturn(List.of(new ModuleItemSummary("19d642c5-2185-4dc2-9f61-6b7f9f4f7e2a",MODULE,"lesson",LESSON,null,0,null)));
-        when(lessons.findDraftTitles(2,List.of(LESSON))).thenReturn(Map.of(LESSON,"Changed draft title"));
+        when(lessons.findEditorSummaries(2,List.of(LESSON))).thenReturn(Map.of(LESSON,new LessonListingSummary("Changed draft title","Draft changes")));
         when(access.canManage(reader,2)).thenReturn(true);
         var result=service.loadModules(reader,2,true);assertTrue(result.canManage());
         assertEquals("Changed draft title",result.modules().getFirst().items().getFirst().title());
+        assertEquals("Draft changes",result.modules().getFirst().items().getFirst().status());
         verify(access).requireManager(reader,2);verify(lessons,never()).findPublishedTitles(anyInt(),anyList());
     }
 

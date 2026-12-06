@@ -1,6 +1,7 @@
 /** @file Loads and saves authorized lesson drafts through Spring. */
 import api from "./axios";
 import type { Lesson } from "../interfaces/Lessons/Lesson";
+import type { ModuleEditorContext } from "../interfaces/Modules/ModuleEditorContext";
 import type { LessonEditorResponse } from "../interfaces/Lessons/LessonEditorResponse";
 
 /** Loads both snapshots and the version; Spring verifies teacher ownership/admin access. */
@@ -37,4 +38,9 @@ export async function saveDatabaseLesson(courseId: number, lesson: Lesson, versi
     `/v1/module3/courses/${courseId}/lessons/${encodeURIComponent(lesson.id)}`,
     { content: lessonContent(lesson), version, publish },
   )).data;
+}
+
+/** Loads just one module name and permission context for a new lesson. */
+export async function getModuleEditorContext(courseId: number, moduleId: string, signal?: AbortSignal) {
+  return (await api.get<ModuleEditorContext>(`/v1/module3/courses/${courseId}/modules/${moduleId}/editor`, { signal })).data;
 }

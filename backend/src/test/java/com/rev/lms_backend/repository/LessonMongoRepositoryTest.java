@@ -30,7 +30,7 @@ class LessonMongoRepositoryTest {
         assertEquals(1,fields.getInteger("published")); assertFalse(fields.containsKey("draft"));
         ArgumentCaptor<Bson> filter=ArgumentCaptor.forClass(Bson.class); verify(collection).find(filter.capture());
         Document actual=Document.parse(filter.getValue().toBsonDocument(Document.class,MongoClientSettings.getDefaultCodecRegistry()).toJson());
-        assertEquals(new Document("$and",List.of(new Document("_id","d0ee025f-a0ab-484b-aa25-cbc28e6249c2"),new Document("class_id",2))),actual);
+        assertEquals(new Document("$and",List.of(new Document("_id","d0ee025f-a0ab-484b-aa25-cbc28e6249c2"),new Document("class_id",2),new Document("deleted_at",null))),actual);
     }
     @Test void unpublishedSnapshotIsNotReturned() {
         when(query.first()).thenReturn(new Document("published",null)); assertTrue(repository.findPublished(2,"d0ee025f-a0ab-484b-aa25-cbc28e6249c2").isEmpty());
@@ -99,6 +99,56 @@ class LessonMongoRepositoryTest {
         when(collection.findOneAndUpdate(any(Bson.class),any(Bson.class),any(com.mongodb.client.model.FindOneAndUpdateOptions.class))).thenReturn(null);
         assertEquals(HttpStatus.CONFLICT,assertThrows(ResponseStatusException.class,
             ()->repository.saveLesson(2,"d0ee025f-a0ab-484b-aa25-cbc28e6249c2",1,Map.of("name","Old"),false,1)).getStatusCode());
+    }
+
+    @Test void editorSummaryPipelineReturnsStatusWithoutReturningBodies() {
+        @SuppressWarnings("unchecked") var aggregate=mock(com.mongodb.client.AggregateIterable.class);
+        when(collection.aggregate(anyList())).thenReturn(aggregate);
+        when(aggregate.into(anyList())).thenAnswer(call->{
+            List<Document> list=call.getArgument(0);
+            list.add(new Document("_id","id").append("title","Draft title").append("status","Draft changes"));return list;
+        });
+        var result=repository.findEditorSummaries(2,List.of("id"));
+        assertEquals("Draft changes",result.get("id").status());assertEquals("Draft title",result.get("id").title());
+        @SuppressWarnings("unchecked") ArgumentCaptor<List<Document>> pipeline=ArgumentCaptor.forClass(List.class);
+        verify(collection).aggregate(pipeline.capture());
+        var match=pipeline.getValue().getFirst().get("$match",Document.class);
+        assertEquals(2,match.getInteger("class_id"));assertTrue(match.containsKey("deleted_at"));
+        var fields=pipeline.getValue().get(1).get("$project",Document.class);
+        assertEquals(Set.of("_id","title","status"),fields.keySet());assertTrue(fields.toJson().contains("Draft changes"));
+    }
+
+    @Test void moveChangesOnlyLocationAndModifierMetadata() {
+        when(collection.findOneAndUpdate(any(Bson.class),any(Bson.class),any(com.mongodb.client.model.FindOneAndUpdateOptions.class)))
+            .thenReturn(new Document("version",4));
+        repository.moveLesson(2,"id",3,"target",7);
+        ArgumentCaptor<Bson> filter=ArgumentCaptor.forClass(Bson.class),update=ArgumentCaptor.forClass(Bson.class);
+        verify(collection).findOneAndUpdate(filter.capture(),update.capture(),any(com.mongodb.client.model.FindOneAndUpdateOptions.class));
+        Document values=Document.parse(update.getValue().toBsonDocument(Document.class,MongoClientSettings.getDefaultCodecRegistry()).toJson()).get("$set",Document.class);
+        assertEquals(Set.of("module_id","modified_at","modified_by"),values.keySet());assertEquals("target",values.getString("module_id"));
+        assertEquals(7,values.getInteger("modified_by"));assertInstanceOf(Date.class,values.get("modified_at"));
+        String where=filter.getValue().toBsonDocument(Document.class,MongoClientSettings.getDefaultCodecRegistry()).toJson();
+        assertTrue(where.contains("version"));assertTrue(where.contains("deleted_at"));
+    }
+
+    @Test void deletionIsAnArchiveRatherThanPermanentDocumentRemoval() {
+        when(collection.findOneAndUpdate(any(Bson.class),any(Bson.class),any(com.mongodb.client.model.FindOneAndUpdateOptions.class)))
+            .thenReturn(new Document("version",4));
+        repository.archiveLesson(2,"id",3,7);
+        ArgumentCaptor<Bson> update=ArgumentCaptor.forClass(Bson.class);
+        verify(collection).findOneAndUpdate(any(Bson.class),update.capture(),any(com.mongodb.client.model.FindOneAndUpdateOptions.class));
+        Document values=Document.parse(update.getValue().toBsonDocument(Document.class,MongoClientSettings.getDefaultCodecRegistry()).toJson()).get("$set",Document.class);
+        assertInstanceOf(Date.class,values.get("deleted_at"));assertEquals(7,values.getInteger("deleted_by"));
+        assertFalse(values.containsKey("draft"));assertFalse(values.containsKey("published"));verify(collection,never()).deleteOne(any(Bson.class));
+    }
+
+    @Test void compensationDoesNotReplaceANewerVersion() {
+        when(collection.replaceOne(any(Bson.class),any(Document.class)))
+            .thenReturn(com.mongodb.client.result.UpdateResult.acknowledged(0,0L,null));
+        assertFalse(repository.restoreAfterSqlFailure(2,"id",4,new Document("version",3)));
+        ArgumentCaptor<Bson> filter=ArgumentCaptor.forClass(Bson.class);
+        verify(collection).replaceOne(filter.capture(),any(Document.class));
+        assertTrue(filter.getValue().toBsonDocument(Document.class,MongoClientSettings.getDefaultCodecRegistry()).toJson().contains("4"));
     }
 
 }

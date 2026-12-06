@@ -1,27 +1,27 @@
-/** @file Loads one authorized draft without mixing it with another route or account. */
+/** @file Opens an editor with one context/draft request instead of loading the entire course. */
 import { useEffect, useState } from "react";
 import { useAuth } from "./useAuth";
-import { getLessonEditor } from "../api/lessonEditorApi";
+import { getLessonEditor, getModuleEditorContext } from "../api/lessonEditorApi";
 import type { LessonEditorResponse } from "../interfaces/Lessons/LessonEditorResponse";
+import type { ModuleEditorContext } from "../interfaces/Modules/ModuleEditorContext";
 import { getLearningContentErrorMessage } from "../utils/getLearningContentErrorMessage";
 
-/** A missing lessonId means a new lesson, so no existing-draft request is made. */
-export function useLessonEditor(courseId: number, lessonId: string | undefined) {
-  const { user, loading: authLoading } = useAuth();
-  const userId = user?.userId;
-  const key = `${userId}:${user?.role}:${courseId}:${lessonId}`;
-  const [result, setResult] = useState<{ key: string; data?: LessonEditorResponse; error?: string }>();
+/** Ignores obsolete responses and never reuses another account's draft. */
+export function useLessonEditor(courseId: number, lessonId: string | undefined, moduleId: string | undefined) {
+  const { user, loading: authLoading } = useAuth(); const userId = user?.userId;
+  const key = `${userId}:${user?.role}:${courseId}:${moduleId}:${lessonId}`;
+  const [result, setResult] = useState<{ key: string; data?: LessonEditorResponse; module?: ModuleEditorContext; error?: string }>();
   useEffect(() => {
-    if (authLoading || !userId || !lessonId || !Number.isInteger(courseId) || courseId < 1) return;
+    if (authLoading || !userId || !moduleId || !Number.isInteger(courseId) || courseId < 1) return;
     const request = new AbortController();
-    getLessonEditor(courseId, lessonId, request.signal)
-      .then((data) => { if (!request.signal.aborted) setResult({ key, data }); })
-      .catch((error: unknown) => {
-        if (!request.signal.aborted) setResult({ key, error: getLearningContentErrorMessage(error) });
-      });
+    const work = lessonId ? getLessonEditor(courseId, lessonId, request.signal).then((data) => ({ data,
+      module: { courseId: data.courseId, moduleId: data.moduleId, moduleName: data.moduleName } })) :
+      getModuleEditorContext(courseId, moduleId, request.signal).then((module) => ({ module }));
+    work.then((loaded) => { if (!request.signal.aborted) setResult({ key, ...loaded }); })
+      .catch((error: unknown) => { if (!request.signal.aborted) setResult({ key, error: getLearningContentErrorMessage(error) }); });
     return () => request.abort();
-  }, [authLoading, userId, courseId, lessonId, key]);
+  }, [authLoading, userId, courseId, lessonId, moduleId, key]);
   const current = result?.key === key ? result : undefined;
-  return { data: current?.data, error: current?.error,
-    loading: authLoading || (!!userId && !!lessonId && !current) };
+  return { data: current?.data, module: current?.module, error: current?.error,
+    loading: authLoading || (!!userId && !!moduleId && !current) };
 }
