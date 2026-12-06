@@ -63,7 +63,7 @@ export default function LessonMoveMenu({
               }
             }}
           >
-            Move lesson
+            Move content
           </button>
           <button
             type="button"

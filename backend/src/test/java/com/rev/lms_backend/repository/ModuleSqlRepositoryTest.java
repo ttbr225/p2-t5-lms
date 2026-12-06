@@ -17,7 +17,7 @@ class ModuleSqlRepositoryTest {
         repository=new ModuleSqlRepository(jdbc);
         jdbc.execute("CREATE TABLE course_modules(module_id VARCHAR(36),class_id INT,name VARCHAR(255),position INT,created_by INT)");
         jdbc.execute("CREATE TABLE module_items(item_id VARCHAR(36),class_id INT,module_id VARCHAR(36),kind VARCHAR(20),lesson_id VARCHAR(36),assessment_id INT,position INT)");
-        jdbc.execute("CREATE TABLE assessments(assessment_id INT,class_id INT,name VARCHAR(255),module_id VARCHAR(100))");
+        jdbc.execute("CREATE TABLE assessments(assessment_id INT,class_id INT,name VARCHAR(255),module_id VARCHAR(100),deleted_at TIMESTAMP)");
         jdbc.execute("CREATE TABLE classes(class_id INT PRIMARY KEY,lesson_count INT)");
         jdbc.update("INSERT INTO classes VALUES(2,1),(3,1)");
         jdbc.update("INSERT INTO course_modules(module_id,class_id,name,position) VALUES(?,2,'Second',1),(?,2,'First',0),(?,3,'Other',0)",m2,m1,other);

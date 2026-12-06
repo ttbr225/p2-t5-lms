@@ -40,11 +40,10 @@ export type CourseContent = {
   externalItems: ExternalModuleItem[];
 };
 
-/** Keeps keys unique across lessons, assessments, and assignments. */
+/** Keeps keys unique across lessons and assessments. */
 export function moduleItemKey(item: CourseModuleItem): string {
   if (item.kind === "lesson") return `lesson:${item.lessonId}`;
-  if (item.kind === "assessment") return `assessment:${item.assessmentId}`;
-  return `assignment:${item.assignmentId}`;
+  return `assessment:${item.assessmentId}`;
 }
 /** Handles the string module IDs already used by the assessment feature. */
 export function sameModuleId(

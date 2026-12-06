@@ -141,8 +141,8 @@ CREATE TABLE IF NOT EXISTS `notification_recipients` (
 
 -- MongoDB portion of the ERD (documentation only).
 --
--- Collection: assignments_mongo
---   assignments_id: integer
+-- Collection: assessments_mongo
+--   assessment_id: integer
 --   class_id: integer -> MySQL classes.class_id
 --   assessment_name: string
 --   question: array of JSON objects (question data)

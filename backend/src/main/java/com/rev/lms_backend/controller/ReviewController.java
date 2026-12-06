@@ -27,6 +27,13 @@ public class ReviewController {
         return reviewService.getReviewsForClass(classId);
     }
 
+    // Literal "average" segment outranks the {studentId} variable, so this does
+    // not collide with the two-segment route below.
+    @GetMapping("/average/{classId}")
+    public ReviewAverageDTO getAverageRating(@PathVariable Integer classId) {
+        return reviewService.getAverageRating(classId);
+    }
+
     @GetMapping("/{studentId}/{classId}")
     public Review getReviewByStudentIdAndClassId(
             @PathVariable Integer studentId,

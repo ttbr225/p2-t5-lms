@@ -6,8 +6,8 @@ import type { Curriculum, NewCurriculum } from './curriculum';
 
 /**
  * Loads/creates curricula. Uses mock data + localStorage by default (demo mode,
- * same trick as features/module4); set VITE_USE_MOCK=false to call the backend.
- * Mirrors services/courseService.ts and features/module4/module4Service.ts.
+ * same trick as features/assessments); set VITE_USE_MOCK=false to call the backend.
+ * Mirrors services/courseService.ts and features/assessments/assessmentApi.ts.
  */
 const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 const storageKey = 'revature-lms.curriculum.demo.v1';

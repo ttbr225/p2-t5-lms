@@ -1,90 +1,140 @@
+import { useEffect, useState } from 'react';
 import LessonList from '../components/LessonList/LessonList';
 import type { LessonListItem } from '../components/LessonList/LessonList';
+import { courseAPIService, type CourseApiResponse } from '../api/CourseAPIService';
+import { getPublishedCourseModules } from '../api/lessonContentApi';
+import type { CourseModulesResponse } from '../interfaces/Modules/CourseModulesResponse';
+import { assessmentPath } from '../features/assessments/assessment';
+import { lessonViewPath } from '../features/learningContent/learningContent';
+import { useAuth } from '../hooks/useAuth';
+import { getLearningContentErrorMessage } from '../utils/getLearningContentErrorMessage';
 
-const sampleLessons = [
-  {
-    id: 1,
-    name: 'Java Collections Quiz',
-    Class: 'Java Development',
-    lessonRoute: '/lessons/java-collections-quiz',
-    dueDate: '2026-12-08',
-    totalPoints: 20,
-    classStatus: true,
-    isCompleted: false,
-    feedback: 'Review the differences between a Set and a Map before submitting.',
-  },
-  {
-    id: 2,
-    name: 'Advanced SQL Joins',
-    Class: 'Database Fundamentals',
-    lessonRoute: '/lessons/advanced-sql-joins',
-    dueDate: '2026-12-11',
-    totalPoints: 25,
-    classStatus: true,
-    isCompleted: false,
-  },
-  {
-    id: 3,
-    name: 'API Design Assignment',
-    Class: 'Backend Development',
-    lessonRoute: '/lessons/api-design',
-    dueDate: '2026-12-18',
-    totalPoints: null,
-    classStatus: true,
-    isCompleted: false,
-  },
-  {
-    id: 4,
-    name: 'ER Diagram Exercise',
-    Class: 'Database Fundamentals',
-    lessonRoute: '/lessons/er-diagram',
-    dueDate: '2026-11-28',
-    totalPoints: 30,
-    earnedPoints: 27,
-    classStatus: true,
-    isCompleted: true,
-    feedback: 'Good relationships overall. Revisit the optionality on the enrollment relationship.',
-  },
-  {
-    id: 5,
-    name: 'Git Branching Quiz',
-    Class: 'Developer Tools',
-    lessonRoute: '/lessons/git-branching-quiz',
-    dueDate: '2026-11-22',
-    totalPoints: 15,
-    earnedPoints: 15,
-    classStatus: true,
-    isCompleted: true,
-  },
-  {
-    id: 6,
-    name: 'HTML Foundations',
-    Class: 'Web Development Basics',
-    lessonRoute: '/lessons/html-foundations',
-    dueDate: '2026-10-15',
-    totalPoints: 20,
-    earnedPoints: 18,
-    classStatus: false,
-    isCompleted: true,
-    feedback: 'Nice work. Remember to use semantic elements where appropriate.',
-  },
-  {
-    id: 7,
-    name: 'Course Orientation',
-    Class: 'Web Development Basics',
-    lessonRoute: '/lessons/course-orientation',
-    dueDate: '2026-10-03',
-    totalPoints: 10,
-    earnedPoints: 10,
-    classStatus: false,
-    isCompleted: true,
-  },
-] satisfies LessonListItem[];
+type ModuleItemWithCreationDate =
+  CourseModulesResponse['modules'][number]['items'][number] & {
+    createdAt?: string | null;
+  };
+type ModuleWithCreationDates = Omit<
+  CourseModulesResponse['modules'][number],
+  'items'
+> & { items: ModuleItemWithCreationDate[] };
+type CourseModulesWithCreationDates = Omit<CourseModulesResponse, 'modules'> & {
+  modules: ModuleWithCreationDates[];
+};
+
+function mapCourseModules(
+  courses: CourseApiResponse[],
+  courseModules: CourseModulesWithCreationDates[],
+): LessonListItem[] {
+  return courseModules.flatMap((response, index) => {
+    const course = courses[index];
+    const completedLessons = new Set(response.completedLessonIds ?? []);
+
+    return response.modules.flatMap((module) =>
+      module.items.flatMap<LessonListItem>((item) => {
+        if (item.kind === 'lesson') {
+          if (!item.lessonId) return [];
+          return [{
+            id: item.lessonId,
+            name: item.title,
+            Class: response.courseTitle,
+            lessonRoute: lessonViewPath(response.courseId, item.lessonId),
+            dueDate: null,
+            createdAt: item.createdAt ?? null,
+            totalPoints: null,
+            classStatus: course.isActive,
+            isCompleted: completedLessons.has(item.lessonId),
+          }];
+        }
+
+        if (item.assessmentId === null) return [];
+        const assessment = response.assessments?.[item.assessmentId];
+
+        return [{
+          id: `assessment:${item.assessmentId}`,
+          name: assessment?.title ?? item.title,
+          Class: response.courseTitle,
+          lessonRoute: assessmentPath(item.assessmentId),
+          dueDate: assessment?.dueAt || null,
+          totalPoints: assessment?.latestScore?.totalPoints ?? assessment?.questionCount ?? null,
+          earnedPoints: assessment?.latestScore?.earnedPoints ?? null,
+          classStatus: course.isActive && !assessment?.archived,
+          isCompleted: Boolean(assessment?.completed || assessment?.latestScore),
+        }];
+      }),
+    );
+  });
+}
 
 export default function LessonListPage() {
+  const { user, loading: authLoading } = useAuth();
+  const userId = user?.userId;
+  const role = user?.role;
+  const [result, setResult] = useState<{
+    key: string;
+    items: LessonListItem[];
+    error: string;
+  }>();
+  const requestKey = `${userId ?? ''}:${role ?? ''}`;
+  const currentResult = result?.key === requestKey ? result : undefined;
+  const loading = authLoading || (!!userId && !!role && !currentResult);
+
+  useEffect(() => {
+    if (authLoading || !userId || !role) return;
+
+    const controller = new AbortController();
+    const key = `${userId}:${role}`;
+
+    async function loadLessons() {
+      try {
+        const courses =
+          role === 'STUDENT'
+            ? await courseAPIService.getEnrolledCourses()
+            : await courseAPIService.getTeachingCourses();
+        const courseModules = await Promise.all(
+          courses.map((course) =>
+            getPublishedCourseModules(course.id, controller.signal),
+          ),
+        );
+
+        if (!controller.signal.aborted) {
+          setResult({
+            key,
+            items: mapCourseModules(courses, courseModules),
+            error: '',
+          });
+        }
+      } catch (requestError) {
+        if (!controller.signal.aborted) {
+          setResult({
+            key,
+            items: [],
+            error: getLearningContentErrorMessage(requestError),
+          });
+        }
+      }
+    }
+
+    void loadLessons();
+    return () => controller.abort();
+  }, [authLoading, role, userId]);
+
+  if (!authLoading && (!userId || !role)) {
+    return (
+      <main style={{ minHeight: '100vh', padding: '32px 24px', background: '#f4f4f8' }}>
+        <p role="alert">Sign in to view your lessons.</p>
+      </main>
+    );
+  }
+
   return (
     <main style={{ minHeight: '100vh', padding: '32px 24px', background: '#f4f4f8' }}>
-      <LessonList items={sampleLessons} />
+      {authLoading || loading ? (
+        <p role="status">Loading lessons…</p>
+      ) : currentResult?.error ? (
+        <p role="alert">{currentResult.error}</p>
+      ) : (
+        <LessonList items={currentResult?.items ?? []} />
+      )}
     </main>
   );
 }

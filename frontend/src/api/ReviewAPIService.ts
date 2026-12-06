@@ -20,6 +20,19 @@ export async function getReviewsByClassId(
     return response.data;
 }
 
+export interface ReviewAverage {
+    classId: number;
+    average: number;
+    count: number;
+}
+
+export async function getAverageRating(
+    classId: number
+): Promise<ReviewAverage> {
+    const response = await api.get<ReviewAverage>(`reviews/average/${classId}`);
+    return response.data;
+}
+
 export async function getReviewByStudentIdAndClassId(
     studentId: number,
     classId: number

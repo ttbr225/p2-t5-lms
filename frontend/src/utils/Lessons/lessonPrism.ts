@@ -1,4 +1,4 @@
-/** @file Loads the same eleven Prism languages for lesson editing and reading. */
+/** @file Loads the same Prism languages for lesson editing and reading. */
 
 import Prism from "prismjs";
 import "prismjs/components/prism-markup";
@@ -13,6 +13,7 @@ import "prismjs/components/prism-python";
 import "prismjs/components/prism-typescript";
 import "prismjs/components/prism-nasm";
 import "prismjs/components/prism-sql";
+import "prismjs/components/prism-bash";
 
 // Each component chooses when to highlight its own content.
 Prism.manual = true;

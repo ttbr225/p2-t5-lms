@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Repository;
 import org.springframework.web.server.ResponseStatusException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,7 +29,7 @@ import static com.mongodb.client.model.Projections.include;
 public class LessonMongoRepository {
     private final MongoClient client;
     private final MongoCollection<Document> lessons;
-    private final MongoCollection<Document> assignments;
+    private final MongoCollection<Document> assessments;
 
     /** Creates a managed client; a blank URI leaves other modules able to start. */
     @Autowired
@@ -36,14 +37,14 @@ public class LessonMongoRepository {
         if (uri.isBlank()) {
             client = null;
             lessons = null;
-            assignments = null;
+            assessments = null;
         } else {
             ConnectionString connection = new ConnectionString(uri);
             client = MongoClients.create(connection);
             String database = connection.getDatabase();
             var store = client.getDatabase(database == null ? "lms_content" : database);
             lessons = store.getCollection("lessons_mongo");
-            assignments = store.getCollection("assignments_mongo");
+            assessments = store.getCollection("assessments_mongo");
         }
     }
 
@@ -51,7 +52,7 @@ public class LessonMongoRepository {
     LessonMongoRepository(MongoCollection<Document> lessons) {
         this.client = null;
         this.lessons = lessons;
-        this.assignments = null;
+        this.assessments = null;
     }
 
     /** Fetches only published titles for SQL-registered lessons, using one Mongo query. */
@@ -69,6 +70,24 @@ public class LessonMongoRepository {
                 }
             }
             return titles;
+        } catch (MongoException error) {
+            throw unavailable();
+        }
+    }
+
+    /** Fetches creation timestamps for the course's listed lessons in one Mongo query. */
+    public Map<String, Instant> findCreationDates(int courseId, List<String> lessonIds) {
+        if (lessonIds.isEmpty()) return Map.of();
+        requireConfigured();
+        try {
+            List<Document> documents = lessons.find(and(eq("class_id", courseId), in("_id", lessonIds), eq("deleted_at", null)))
+                .projection(include("_id", "created_at")).into(new ArrayList<>());
+            Map<String, Instant> dates = new LinkedHashMap<>();
+            for (Document document : documents) {
+                java.util.Date createdAt = document.getDate("created_at");
+                if (createdAt != null) dates.put(document.getString("_id"), createdAt.toInstant());
+            }
+            return dates;
         } catch (MongoException error) {
             throw unavailable();
         }
@@ -188,16 +207,16 @@ public class LessonMongoRepository {
         } catch (MongoException error) { throw unavailable(); }
     }
 
-    /** Protects nonempty modules, including assignment references not yet registered in SQL items. */
+    /** Protects nonempty modules, including assessment references not yet registered in SQL items. */
     public boolean hasActiveModuleContent(int courseId, String moduleId) {
         requireConfigured();
-        if (assignments == null) throw unavailable();
+        if (assessments == null) throw unavailable();
         try {
             boolean lessonExists = lessons.find(and(eq("class_id", courseId), eq("module_id", moduleId), eq("deleted_at", null)))
                 .projection(include("_id")).first() != null;
-            boolean assignmentExists = assignments.find(and(eq("class_id", courseId), eq("module_id", moduleId)))
+            boolean assessmentExists = assessments.find(and(eq("class_id", courseId), eq("module_id", moduleId), eq("deleted_at", null)))
                 .projection(include("_id")).first() != null;
-            return lessonExists || assignmentExists;
+            return lessonExists || assessmentExists;
         } catch (MongoException error) { throw unavailable(); }
     }
 
