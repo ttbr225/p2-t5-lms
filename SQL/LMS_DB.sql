@@ -10,9 +10,17 @@ CREATE TABLE IF NOT EXISTS `users` (
     `roles` ENUM('STUDENT', 'TEACHER', 'ADMIN') CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     `password` VARCHAR(255) NOT NULL COMMENT 'Store a password hash, never plaintext',
     `created_at` DATE NOT NULL DEFAULT (CURRENT_DATE),
+    `created_by` INT NULL,
     `updated_at` DATE NULL,
+    `modified_by` INT NULL,
     PRIMARY KEY (`user_id`),
-    CONSTRAINT `chk_users_roles` CHECK (`roles` IN ('STUDENT', 'TEACHER', 'ADMIN'))
+    KEY `idx_users_creator` (`created_by`),
+    KEY `idx_users_modifier` (`modified_by`),
+    CONSTRAINT `chk_users_roles` CHECK (`roles` IN ('STUDENT', 'TEACHER', 'ADMIN')),
+    CONSTRAINT `fk_users_creator` FOREIGN KEY (`created_by`)
+        REFERENCES `users` (`user_id`) ON DELETE SET NULL ON UPDATE RESTRICT,
+    CONSTRAINT `fk_users_modifier` FOREIGN KEY (`modified_by`)
+        REFERENCES `users` (`user_id`) ON DELETE SET NULL ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `classes` (

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
 import { LuSearch } from 'react-icons/lu';
-import { getCurrentUser } from '../../currentUser';
-import { getCourses } from '../../services/courseService';
+import { useNavigate } from 'react-router';
+import { useAuth } from '../../hooks/useAuth';
+import { getCourseCatalog, getCourses } from '../../services/courseService';
 import '../../styles/dashboard-theme.css';
 import type { Course, Role } from '../../types';
 import NotificationBell from '../notifications/NotificationBell';
@@ -15,8 +15,10 @@ type SortKey = 'newest' | 'title';
 
 
     
-export default function Home({role} : {role : Role}){
-    const currentUser = getCurrentUser(role);
+export default function Home(){
+    const {user} = useAuth();
+    const role = (user?.role.toLowerCase() ?? 'student') as Role;
+    const me = {id: user?.userId ?? 0, role: (user?.role.toLowerCase() ?? 'student') as Role};
     const[courses, setCourses] = useState<Course[]>([]);
     const[loading, setLoading] = useState(true);
     const[error, setError] = useState<string | null>(null);
@@ -25,7 +27,9 @@ export default function Home({role} : {role : Role}){
     const [category, setCategory] = useState('All');
     const [instructor, setInstructor] = useState('All');
     const [sort, setSort] = useState<SortKey>('newest');
-    const [perPage, setPerPage] = useState(7); // 7 courses + 1 promo card = 2 full rows of 4
+    // 7 courses + 1 promo card = 2 full rows of 4, teachers/admins no promo card
+    const [perPage, setPerPage] = useState(role === 'student' ? 7 : 8); 
+    const perPageOptions = role === 'student' ? [7, 11, 15] : [8, 12, 16];
     const [page, setPage] = useState(1);
 
     type StatusFilter = 'all' | 'active' | 'inactive';
@@ -33,11 +37,14 @@ export default function Home({role} : {role : Role}){
     const [status, setStatus] = useState<StatusFilter>('active');
 
     useEffect(() => {
-        getCourses()
-        .then(setCourses)
-        .catch((e: Error) => setError(e.message))
-        .finally(() => setLoading(false));
-    }, []);
+        let active = true;
+        const loadCourses = role === 'student' ? getCourses() : getCourseCatalog();
+        loadCourses
+            .then((loadedCourses) => { if (active) setCourses(loadedCourses); })
+            .catch((e: Error) => { if (active) setError(e.message); })
+            .finally(() => { if (active) setLoading(false); });
+        return () => { active = false; };
+    }, [role]);
 
     const categories = useMemo(() => ['All', ...new Set(courses.map((c) => c.category))], [courses]);
     const instructors = useMemo(() => ['All', ...new Set(courses.map((c) => c.instructor))], [courses]);
@@ -76,22 +83,25 @@ const visible = filtered.slice((page - 1) * perPage, page * perPage);
 const navigate = useNavigate();
 const handleExplore = () => navigate('/dashboard/enrollment');
 const handleCreate = () => null; //Create courses logic here
+const handleRequests = () => navigate('/admin');
 
 return(
     <section>
         <div className = "page-header">
             <div>
-                <h1 className = "page-title">Dashboard</h1>
+                <h1 className = "page-title">{role.charAt(0).toUpperCase() + role.slice(1)} Dashboard</h1>
             </div>
             <div className = "header-actions">
-                <Link className="btn btn-dark" to="/dashboard/enrollment">Course enrollment</Link>
-                {role === 'student' && (
-                   <button className="btn btn-primary" onClick={handleExplore}>Explore Courses</button>
+                {role === 'admin' && (
+                    <button className="btn btn-primary" onClick={handleRequests}>Administrator Tools</button>
                 )}
-                {role === 'teacher' || role === 'admin' && (
+                {role === 'student' && (
+                   <button className="btn btn-primary" onClick={handleExplore}>Enroll</button>
+                )}
+                {(role === 'teacher' || role === 'admin') && (
                     <button className="btn btn-primary" onClick={handleCreate}>Create Courses</button>
                 )}
-                <NotificationBell user={currentUser} onViewAll={() => navigate(`/${role}/notifications`)} />
+                <NotificationBell user={me} onViewAll={() => navigate(`/notifications`)} />
             </div>
         </div>
 
@@ -125,15 +135,14 @@ return(
                 <select value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }} aria-label="Category">
                     {categories.map((c) => <option key={c} value={c}>{c === 'All' ? 'All categories' : c}</option>)}
                 </select>
-                <select value={instructor} onChange={(e) => { setInstructor(e.target.value); setPage(1); }} aria-label="Instructor">
-                    {instructors.map((i) => <option key={i} value={i}>{i === 'All' ? 'All instructors' : i}</option>)}
-                </select>
-                <select value={sort} onChange={(e) => { setSort(e.target.value as SortKey); setPage(1); }} aria-label="Sort">
+
                 {role !== 'teacher' && (
-                    <select value={instructor} onChange={(e) => setInstructor(e.target.value)} aria-label="Instructor">
+                    <select value={instructor} onChange={(e) => { setInstructor(e.target.value); setPage(1); }} aria-label="Instructor">
                         {instructors.map((i) => <option key={i} value={i}>{i === 'All' ? 'All instructors' : i}</option>)}
                     </select>
                 )}
+
+                <select value={sort} onChange={(e) => { setSort(e.target.value as SortKey); setPage(1); }} aria-label="Sort">
                     <option value="newest">Newest</option>
                     <option value="title">Title A–Z</option>
                 </select>
@@ -157,15 +166,15 @@ return(
             {visible.length === 0 && <p className="state">No courses match your filters.</p>}
             {role === 'student' && (
                 <PromoCard onCreate={handleExplore} />
-            )};
+            )}
           </div>
 
           <div className="grid-footer">
             <Pagination page={page} totalPages={totalPages} onChange={setPage} />
             <label className="per-page">
               Show
-              <select value={perPage} onChange={(e) => { setPerPage(Number(e.target.value)); setPage(1); }}>
-                {[7, 11, 15].map((n) => <option key={n} value={n}>{n}</option>)}
+              <select value={perPage} onChange={(e) => setPerPage(Number(e.target.value))}>
+                {perPageOptions.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
               per page
             </label>
