@@ -6,7 +6,7 @@ import { curriculumAPIService } from './CurriculumAPIService';
 import { adminAPIService } from './AdminAPIService';
 import type { CourseApiResponse } from './CourseAPIService';
 import type { NewCurriculum } from '../features/curriculum/curriculum';
-import { getCourseCatalog, getCourses } from '../services/courseService';
+import { getCourseCatalog, getCourses, getTeachingCourses } from '../services/courseService';
 import { enroll, loadModule4, submitAssessment } from '../features/module4/module4Service';
 
 function response<T>(data: T, status = 200): AxiosResponse<T> {
@@ -54,6 +54,16 @@ describe('course API', () => {
     await getCourseCatalog();
 
     expect(api.get).toHaveBeenCalledWith('courses');
+  });
+
+  it('loads only the authenticated teacher’s courses', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue(response([course]));
+
+    const courses = await getTeachingCourses();
+
+    expect(api.get).toHaveBeenCalledWith('classes/teaching');
+    expect(courses).toHaveLength(1);
+    expect(courses[0].startDate).toEqual(new Date('2026-01-01T00:00:00'));
   });
 });
 

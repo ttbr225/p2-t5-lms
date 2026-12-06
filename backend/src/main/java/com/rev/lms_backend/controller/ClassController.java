@@ -23,4 +23,9 @@ public class ClassController {
     public List<CourseResponse> getEnrolledCourses(Principal principal) {
         return classService.getEnrolledCourses(principal.getName());
     }
+
+    @GetMapping("/teaching")
+    public List<CourseResponse> getTeachingCourses(Principal principal) {
+        return classService.getTeachingCourses(principal.getName());
+    }
 }
