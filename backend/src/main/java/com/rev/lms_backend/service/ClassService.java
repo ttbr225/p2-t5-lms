@@ -1,6 +1,7 @@
 package com.rev.lms_backend.service;
 
 import com.rev.lms_backend.dto.CourseResponse;
+import com.rev.lms_backend.dto.request.CreateClassRequest;
 import com.rev.lms_backend.enums.Roles;
 import com.rev.lms_backend.model.ClassModel;
 import com.rev.lms_backend.model.Users;
@@ -59,6 +60,32 @@ public class ClassService {
         return classes.stream()
                 .map(course -> toCourseResponse(course, teachers))
                 .toList();
+    }
+
+    public CourseResponse createClass(String email, CreateClassRequest request) {
+        Users creator = usersRepository.findByEmail(email)
+                .filter(user -> user.getRoles() == Roles.TEACHER || user.getRoles() == Roles.ADMIN)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN, "Only teachers and admins can create courses."));
+
+        if (request.endDate().isBefore(request.startDate())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "End date must not be before the start date.");
+        }
+
+        ClassModel course = new ClassModel();
+        course.setClassName(request.title());
+        course.setDescription(request.description());
+        course.setClassCategory(request.category());
+        course.setLessonCount(request.lessonCount());
+        course.setDurationHours(request.durationHours());
+        course.setStartDate(request.startDate());
+        course.setEndDate(request.endDate());
+        course.setTeacherId(creator.getUserId());
+        course.setCreatedBy(creator.getUserId());
+
+        ClassModel saved = classRepository.save(course);
+        return toCourseResponse(saved, Map.of(creator.getUserId(), creator));
     }
 
     private CourseResponse toCourseResponse(ClassModel course, Map<Integer, Users> teachers) {

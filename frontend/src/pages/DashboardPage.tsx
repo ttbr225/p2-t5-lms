@@ -27,7 +27,9 @@ export default function DashboardPage() {
                         <NavLink to="." end>Courses</NavLink>
                         <NavLink to="/dashboard/classes">Classes</NavLink>
                         <NavLink to="/dashboard/lessons">Lessons</NavLink>
+                        {/* Course Paths — shelved until scoped specs are met; restore as the USP.
                         <NavLink to="/dashboard/course-paths">Course Paths</NavLink>
+                        */}
 
                         <NavLink to={assessmentsPath}>Assessments</NavLink>
                         {user?.role === 'TEACHER' && (

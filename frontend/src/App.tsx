@@ -10,11 +10,12 @@ import {
   ClassListPage,
   ClassSyllabusPage,
 } from "./features/curriculum/ClassSyllabusPages";
-import {
-  CreateCurriculumPage,
-  CurriculumDetailPage,
-  CurriculumListPage,
-} from "./features/curriculum/CurriculumPages";
+// Course Paths — shelved until the scoped class specs are met; restore for the USP.
+// import {
+//   CreateCurriculumPage,
+//   CurriculumDetailPage,
+//   CurriculumListPage,
+// } from "./features/curriculum/CurriculumPages";
 import AssessmentsPage from "./features/assessments/AssessmentsPage";
 import CourseDetailsPage from "./features/assessments/CourseDetailsPage";
 import EnrollmentPage from "./features/assessments/EnrollmentPage";
@@ -57,12 +58,14 @@ function App() {
             element={<AssessmentDetailPage />}
           />
           <Route path="lessons" element={<LessonListPage />} />
+          {/* Course Paths — shelved until scoped specs are met; restore as the USP.
           <Route path="course-paths" element={<CurriculumListPage />} />
           <Route path="course-paths/new" element={<CreateCurriculumPage />} />
           <Route
             path="course-paths/:curriculumId"
             element={<CurriculumDetailPage />}
           />
+          */}
           <Route path="classes" element={<ClassListPage />} />
           <Route path="classes/:classId" element={<ClassSyllabusPage />} />
           <Route
