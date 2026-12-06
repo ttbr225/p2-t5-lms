@@ -7,6 +7,7 @@ import '../../styles/dashboard-theme.css';
 import type { Course, Role } from '../../types';
 import NotificationBell from '../notifications/NotificationBell';
 import CourseCard from './CourseCard';
+import CreateCourseModal from './CreateCourseModal';
 import './Home.css';
 import Pagination from './Pagination';
 import PromoCard from './PromoCard';
@@ -47,6 +48,8 @@ export default function Home(){
     type StatusFilter = 'all' | 'active' | 'inactive';
 
     const [status, setStatus] = useState<StatusFilter>('active');
+
+    const [showCreate, setShowCreate] = useState(false);
 
     useEffect(() => {
         let active = true;
@@ -106,7 +109,7 @@ const visible = filtered.slice((page - 1) * perPage, page * perPage);
 
 const navigate = useNavigate();
 const handleExplore = () => navigate('/dashboard/enrollment');
-const handleCreate = () => null; //Create courses logic here
+const handleCreate = () => setShowCreate(true);
 const handleRequests = () => navigate('/dashboard/management');
 
 return(
@@ -204,6 +207,15 @@ return(
           </div>
         </>
       )}
+    {showCreate && (
+      <CreateCourseModal
+        onClose={() => setShowCreate(false)}
+        onCreated={(course) => {
+          setCourseLoadState((prev) => ({ ...prev, courses: [course, ...prev.courses] }));
+          setShowCreate(false);
+        }}
+      />
+    )}
     </section>
 );
 }
