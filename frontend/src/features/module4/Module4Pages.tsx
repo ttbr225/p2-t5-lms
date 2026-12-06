@@ -9,7 +9,7 @@ import { enroll, loadModule4, submitAssessment } from './module4Service';
 import './module4.css';
 
 export function EnrollmentPage() {
-  const { data, error, setData, signIn } = useModule4Data(loadModule4);
+  const { data, error, setData } = useModule4Data(loadModule4);
   const [query] = useSearchParams();
   const courseId = query.get('course');
   const [pending, setPending] = useState<number>();
@@ -40,7 +40,7 @@ export function EnrollmentPage() {
       {courseId !== null && <Link to="/dashboard/enrollment">Browse all courses</Link>}
       {message && <p role="status">{message}</p>}
       {enrollmentError && <p role="alert">{enrollmentError}</p>}
-      {!data || !courses ? <LoadStatus error={error} signIn={signIn} /> : (
+      {!data || !courses ? <LoadStatus error={error} /> : (
         <ul className="m4-list">
           {courses.map((course) => {
             const enrolled = data.courseIds.includes(course.id);
@@ -90,7 +90,7 @@ export function EnrollmentPage() {
 
 export function CourseDetailsPage() {
   const { courseId } = useParams();
-  const { data, error, signIn } = useModule4Data(loadModule4);
+  const { data, error } = useModule4Data(loadModule4);
   const course = data?.courses.find(
     (item) => String(item.id) === courseId,
   );
@@ -100,7 +100,7 @@ export function CourseDetailsPage() {
       <Link to="/dashboard/enrollment">Back to enrollment</Link>
 
       {!data ? (
-        <LoadStatus error={error} signIn={signIn} />
+        <LoadStatus error={error} />
       ) : !course ? (
         <h1>Course not found</h1>
       ) : (
@@ -139,7 +139,7 @@ function blockReason(assessment: Assessment,
 }
 
 export function AssessmentsPage() {
-  const { data, error, signIn } = useModule4Data(loadModule4);
+  const { data, error } = useModule4Data(loadModule4);
   const [query] = useSearchParams();
   const courseId = query.get('course');
   const now = useAssessmentClock();
@@ -148,7 +148,7 @@ export function AssessmentsPage() {
     <section className="m4-page">
       <h1>Assessments</h1>
       {courseId !== null && <Link to={assessmentsPath}>Show all assessments</Link>}
-      {!data || !assessments ? <LoadStatus error={error} signIn={signIn} /> : (
+      {!data || !assessments ? <LoadStatus error={error} /> : (
         <ul className="m4-list">
           {assessments.map((item) => {
             const course = data.courses.find((entry) => entry.id === item.courseId);
@@ -185,14 +185,14 @@ export function AssessmentsPage() {
 
 export function AssessmentPage() {
   const { assessmentId } = useParams();
-  const { data, error, signIn, setData } = useModule4Data(loadModule4);
+  const { data, error, setData } = useModule4Data(loadModule4);
   const [query] = useSearchParams();
   const now = useAssessmentClock();
   const assessment = data?.assessments.find((item) => String(item.id) === assessmentId);
   return (
     <section className="m4-page">
       <Link to={assessmentsPath}>Back to assessments</Link>
-      {!data ? <LoadStatus error={error} signIn={signIn} /> : !assessment ? (
+      {!data ? <LoadStatus error={error} /> : !assessment ? (
         <h1>Assessment not found</h1>
       ) : data.courseIds.includes(assessment.courseId) ? (
         <AssessmentForm
@@ -208,7 +208,7 @@ export function AssessmentPage() {
             : undefined}
           onSubmit={async (answers, attemptId) => {
             const result = await submitAssessment(assessment.id, answers, attemptId);
-            void loadModule4().then(setData).catch(() => {});
+            setData(await loadModule4());
             return result;
           }}
         />

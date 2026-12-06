@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { LuSearch } from 'react-icons/lu';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../../hooks/useAuth';
-import { getCourses } from '../../services/courseService';
+import { getCourseCatalog, getCourses } from '../../services/courseService';
 import '../../styles/dashboard-theme.css';
 import type { Course, Role } from '../../types';
 import NotificationBell from '../notifications/NotificationBell';
@@ -37,11 +37,14 @@ export default function Home(){
     const [status, setStatus] = useState<StatusFilter>('active');
 
     useEffect(() => {
-        getCourses()
-        .then(setCourses)
-        .catch((e: Error) => setError(e.message))
-        .finally(() => setLoading(false));
-    }, []);
+        let active = true;
+        const loadCourses = role === 'student' ? getCourses() : getCourseCatalog();
+        loadCourses
+            .then((loadedCourses) => { if (active) setCourses(loadedCourses); })
+            .catch((e: Error) => { if (active) setError(e.message); })
+            .finally(() => { if (active) setLoading(false); });
+        return () => { active = false; };
+    }, [role]);
 
     const categories = useMemo(() => ['All', ...new Set(courses.map((c) => c.category))], [courses]);
     const instructors = useMemo(() => ['All', ...new Set(courses.map((c) => c.instructor))], [courses]);

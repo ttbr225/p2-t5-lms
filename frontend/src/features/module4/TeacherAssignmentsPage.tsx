@@ -8,7 +8,7 @@ import { module4Request } from './module4Service';
 import { useModule4Data } from './useModule4Data';
 import './module4.css';
 
-const api = '/api/v1/module4/teacher';
+const api = 'v1/module4/teacher';
 const page = '/teacher/dashboard/assignments';
 
 interface Course { id: number; title: string }
@@ -25,7 +25,7 @@ interface Question { id: string; prompt: string; options: string[]; correctOptio
 interface Student { id: number; name: string; attempts: AssessmentAttempt[] }
 
 async function getOverview(): Promise<Overview> {
-  return (await module4Request(api)).json();
+  return module4Request<Overview>(api);
 }
 
 function field(form: FormData, name: string) {
@@ -41,7 +41,7 @@ function CourseAssignmentForm({ course, onCreated }: {
   onCreated: (assignment: Assignment) => void;
 }) {
   const path = `${api}/courses/${course.id}/questions`;
-  const loadBank = useCallback(async (): Promise<Question[]> => (await module4Request(path)).json(), [path]);
+  const loadBank = useCallback(async (): Promise<Question[]> => module4Request<Question[]>(path), [path]);
   const bank = useModule4Data(loadBank);
   const [selected, setSelected] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
@@ -86,12 +86,12 @@ function CourseAssignmentForm({ course, onCreated }: {
     setPending(true);
     setError('');
     try {
-      const response = await module4Request(`${api}/assignments`, {
+      const assignment = await module4Request<Assignment>(`${api}/assignments`, {
         courseId: course.id, title: field(values, 'title'), description: field(values, 'description'),
         moduleId: field(values, 'moduleId'), startAt: start.toISOString(), dueAt: due.toISOString(),
         questionIds: selected,
       });
-      onCreated(await response.json() as Assignment);
+      onCreated(assignment);
       setSelected([]);
       form.reset();
       setNotice('Assignment published.');
@@ -161,14 +161,14 @@ function CourseAssignmentForm({ course, onCreated }: {
 }
 
 export function TeacherAssignmentsPage() {
-  const { data, error, signIn, setData } = useModule4Data(getOverview);
+  const { data, error, setData } = useModule4Data(getOverview);
   const [courseId, setCourseId] = useState('');
   const course = data?.courses.find((item) => String(item.id) === courseId) ?? data?.courses[0];
 
   return (
     <section className="m4-page">
       <h1>Teacher assignments</h1>
-      {!data ? <LoadStatus error={error} signIn={signIn} /> : (
+      {!data ? <LoadStatus error={error} /> : (
         <>
           <h2>Assignments</h2>
           <ul className="m4-list">
@@ -197,8 +197,8 @@ export function TeacherAssignmentsPage() {
 export function TeacherAssignmentRoster() {
   const { assignmentId } = useParams();
   const path = `${api}/assignments/${assignmentId}`;
-  const loadRoster = useCallback(async (): Promise<Student[]> => (await module4Request(`${path}/students`)).json(), [path]);
-  const { data, error, signIn, setData } = useModule4Data(loadRoster);
+  const loadRoster = useCallback(async (): Promise<Student[]> => module4Request<Student[]>(`${path}/students`), [path]);
+  const { data, error, setData } = useModule4Data(loadRoster);
   const [notice, setNotice] = useState('');
   const [updateError, setUpdateError] = useState('');
   const [pending, setPending] = useState(false);
@@ -227,7 +227,7 @@ export function TeacherAssignmentRoster() {
       <h1>Assignment completion</h1>
       {notice && <p role="status">{notice}</p>}
       {updateError && <p role="alert">{updateError}</p>}
-      {!data ? <LoadStatus error={error} signIn={signIn} /> : (
+      {!data ? <LoadStatus error={error} /> : (
         <ul className="m4-list">
           {data.map((student) => <li className="m4-card" key={student.id}>
             <h2>{student.name}</h2>

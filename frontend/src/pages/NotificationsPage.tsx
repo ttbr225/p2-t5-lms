@@ -4,21 +4,22 @@ import { Link } from 'react-router';
 import NotificationCenter from '../components/notifications/NotificationCenter';
 import type { CourseOption } from '../components/notifications/types';
 import { useAuth } from '../hooks/useAuth';
-import { getCourses } from '../services/courseService';
+import { getCourseCatalog } from '../services/courseService';
 import '../styles/dashboard-theme.css';
 import type { Role } from '../types';
 
 export default function NotifcationsPage(){
     const {user} = useAuth();
     const [courses, setCourses] = useState<CourseOption[]>([]);
+    const [courseError, setCourseError] = useState('');
     const role = (user?.role.toLowerCase() ?? 'student') as Role;
     const me = {id: user?.userId ?? 0, role}
 
     useEffect(() => {
         if(role === 'student') return;
-        getCourses()
+        getCourseCatalog()
             .then((list) => setCourses(list.map((c) => ({id: c.id, title: c.title}))))
-            .catch(() => setCourses([]));
+            .catch((failure: Error) => setCourseError(failure.message));
     }, [role]);
 
     return(
@@ -29,6 +30,7 @@ export default function NotifcationsPage(){
                         <LuArrowLeft /> Back to dashboard
                     </Link>
                     <NotificationCenter user = {me} courses = {courses} />
+                    {courseError && <p role="alert">{courseError}</p>}
                 </main>
             </div>
         </div>

@@ -1,9 +1,8 @@
 import type { Curriculum } from './curriculum';
 
 /**
- * Seed curricula for the demo. Each bundles existing courses (by id, see
- * data/courses.ts) into an ordered program. Swap for a backend fetch once the
- * curriculum API exists — see curriculumService.ts.
+ * Seed curricula for demo mode. Each bundles existing course IDs into an
+ * ordered program.
  */
 export const seedCurricula: Curriculum[] = [
   {
