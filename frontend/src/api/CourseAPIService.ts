@@ -12,6 +12,11 @@ export class CourseAPIService {
         return response.data;
     }
 
+    async getTeachingCourses(): Promise<CourseApiResponse[]> {
+        const response = await api.get<CourseApiResponse[]>("classes/teaching");
+        return response.data;
+    }
+
     async getCourseCatalog(): Promise<CourseApiResponse[]> {
         const response = await api.get<CourseApiResponse[]>("courses");
         return response.data;
