@@ -138,8 +138,9 @@ class ReviewServiceTest {
         assertEquals(5, updatedReview.getContentScore());
         assertEquals(3, updatedReview.getPacingScore());
         assertEquals("Updated review", updatedReview.getReviewText());
-        assertEquals(4, updatedReview.getLikes());
-        assertEquals(1, updatedReview.getDislikes());
+        // Editing the review resets reactions to its previous content.
+        assertEquals(0, updatedReview.getLikes());
+        assertEquals(0, updatedReview.getDislikes());
         assertEquals(createdAt, updatedReview.getCreatedAt());
         assertEquals(LocalDate.now(), updatedReview.getModifiedAt());
     }
