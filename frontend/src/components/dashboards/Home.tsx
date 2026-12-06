@@ -6,6 +6,7 @@ import { getCourseCatalog, getCourses, getTeachingCourses } from '../../services
 import '../../styles/dashboard-theme.css';
 import type { Course, Role } from '../../types';
 import NotificationBell from '../notifications/NotificationBell';
+import ClassReviewsModal from './ClassReviewsModal';
 import CourseCard from './CourseCard';
 import CreateCourseModal from './CreateCourseModal';
 import './Home.css';
@@ -50,6 +51,7 @@ export default function Home(){
     const [status, setStatus] = useState<StatusFilter>('active');
 
     const [showCreate, setShowCreate] = useState(false);
+    const [reviewCourse, setReviewCourse] = useState<Course | null>(null);
 
     useEffect(() => {
         let active = true;
@@ -187,6 +189,7 @@ return(
               <CourseCard
                 key={course.id}
                 course={course}
+                onReview={role === 'student' ? () => setReviewCourse(course) : undefined}
               />
             ))}
             {visible.length === 0 && <p className="state">No courses match your filters.</p>}
@@ -214,6 +217,13 @@ return(
           setCourseLoadState((prev) => ({ ...prev, courses: [course, ...prev.courses] }));
           setShowCreate(false);
         }}
+      />
+    )}
+    {reviewCourse && (
+      <ClassReviewsModal
+        course={reviewCourse}
+        userId={me.id}
+        onClose={() => setReviewCourse(null)}
       />
     )}
     </section>

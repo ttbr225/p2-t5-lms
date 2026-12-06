@@ -9,6 +9,10 @@
 }
 .dashboard-app .course-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(22, 22, 29, 0.08); }
 
+.dashboard-app .course-card .card-rating { margin: 6px 0 2px; min-height: 20px; }
+.dashboard-app .course-card--clickable { cursor: pointer; }
+.dashboard-app .course-card--clickable:focus-visible { outline: 2px solid var(--primary, #00A6FB); outline-offset: 2px; }
+
 .dashboard-app .thumb {
   height: 140px; margin: 8px; border-radius: 10px;
   position: relative;

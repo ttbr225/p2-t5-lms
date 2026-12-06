@@ -1,12 +1,15 @@
 /** @file Displays a course card and links to its ordered learning content. */
 import { LuBookOpen, LuClock } from "react-icons/lu";
-import { Link } from "react-router";
+import { useNavigate } from "react-router";
 import type { Course } from "../../types";
 import { courseModulesPath } from "../../features/learningContent/learningContent";
+import ClassAverageRating from "../Reviews/ClassAverageRating";
 import "./CourseCard.css";
 
 interface Props {
   course: Course;
+  /** When provided, renders a "Reviews" button (used on students' class views). */
+  onReview?: () => void;
 }
 
 const initials = (name: string) =>
@@ -25,11 +28,25 @@ const fmt = (date: Date) =>
   });
 
 /** Links to the shared course-content route; authorization is enforced separately. */
-export default function CourseCard({ course }: Props) {
+export default function CourseCard({ course, onReview }: Props) {
   const [from, to] = course.theme;
+  const navigate = useNavigate();
+  const contentPath = courseModulesPath(course.id);
+  const goToContent = () => navigate(contentPath);
 
   return (
-    <article className="course-card">
+    <article
+      className="course-card course-card--clickable"
+      role="link"
+      tabIndex={0}
+      onClick={goToContent}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          goToContent();
+        }
+      }}
+    >
       <div
         className="thumb"
         style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}
@@ -47,6 +64,10 @@ export default function CourseCard({ course }: Props) {
         >
           {course.isActive ? "Active" : "Inactive"}
         </span>
+
+        <div className="card-rating">
+          <ClassAverageRating classId={course.id} />
+        </div>
 
         <div className="meta">
           <span>
@@ -68,12 +89,18 @@ export default function CourseCard({ course }: Props) {
           <span>by {course.instructor}</span>
         </div>
 
-        <Link
-          className="btn btn-outline btn-block"
-          to={courseModulesPath(course.id)}
-        >
-          View course content
-        </Link>
+        {onReview && (
+          <button
+            type="button"
+            className="btn btn-outline btn-block"
+            onClick={(event) => {
+              event.stopPropagation();
+              onReview();
+            }}
+          >
+            Reviews
+          </button>
+        )}
       </div>
     </article>
   );
