@@ -27,6 +27,9 @@ public class ClassModel {
     @Column(name = "`class`", nullable = false)
     private String className;
 
+    @Column(name = "description", columnDefinition = "TEXT")
+    private String description;
+
     @NotNull
     @Size(max = 255)
     @Column(name = "class_category", nullable = false)
@@ -35,6 +38,12 @@ public class ClassModel {
     @NotNull
     @Column(name = "teacher_id", nullable = false)
     private Integer teacherId;
+
+    @Column(name = "lesson_count", nullable = false)
+    private int lessonCount;
+
+    @Column(name = "duration_hours", nullable = false)
+    private int durationHours;
 
     @NotNull
     @Column(name = "start_date", nullable = false)
@@ -88,6 +97,14 @@ public class ClassModel {
         this.className = className;
     }
 
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
     public String getClassCategory() {
         return classCategory;
     }
@@ -102,6 +119,22 @@ public class ClassModel {
 
     public void setTeacherId(Integer teacherId) {
         this.teacherId = teacherId;
+    }
+
+    public int getLessonCount() {
+        return lessonCount;
+    }
+
+    public void setLessonCount(int lessonCount) {
+        this.lessonCount = lessonCount;
+    }
+
+    public int getDurationHours() {
+        return durationHours;
+    }
+
+    public void setDurationHours(int durationHours) {
+        this.durationHours = durationHours;
     }
 
     public LocalDate getStartDate() {

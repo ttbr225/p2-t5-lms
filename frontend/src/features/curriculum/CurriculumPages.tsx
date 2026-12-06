@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import Button from '../../components/Button';
-import { getCourses } from '../../services/courseService';
+import { getCourseCatalog } from '../../services/courseService';
 import type { Course, CourseCategory } from '../../types';
 import {
   createCurriculum,
   getCurricula,
   getCurriculum,
   getCurriculumCourses,
-  type NewCurriculum,
 } from './curriculumService';
 import {
   curriculumCreatePath,
@@ -16,6 +15,7 @@ import {
   curriculumPath,
   type Curriculum,
   type CurriculumLevel,
+  type NewCurriculum,
 } from './curriculum';
 import './curriculum.css';
 
@@ -51,12 +51,12 @@ export function CurriculumListPage() {
     <section className="m4-page curriculum-page">
       <div className="curriculum-header">
         <div>
-          <h1>Curriculum</h1>
+          <h1>Course Paths</h1>
           <p className="curriculum-subtitle">
             Structured programs that bundle courses into a guided learning path.
           </p>
         </div>
-        <Link className="btn btn-dark" to={curriculumCreatePath}>+ New curriculum</Link>
+        <Link className="btn btn-dark" to={curriculumCreatePath}>+ New course path</Link>
       </div>
 
       {!curricula ? (
@@ -86,7 +86,7 @@ export function CurriculumListPage() {
               </li>
             );
           })}
-          {curricula.length === 0 && <li>No curricula yet — create the first one.</li>}
+          {curricula.length === 0 && <li>No course paths yet — create the first one.</li>}
         </ul>
       )}
     </section>
@@ -117,15 +117,15 @@ export function CurriculumDetailPage() {
   if (notFound) {
     return (
       <section className="m4-page curriculum-page">
-        <Link to={curriculumPath}>← Back to curriculum</Link>
-        <h1>Curriculum not found</h1>
+        <Link to={curriculumPath}>← Back to Course Paths</Link>
+        <h1>Course path not found</h1>
       </section>
     );
   }
 
   return (
     <section className="m4-page curriculum-page">
-      <Link to={curriculumPath}>← Back to curriculum</Link>
+      <Link to={curriculumPath}>← Back to Course Paths</Link>
       {!curriculum || !courses ? (
         <LoadStatus error={error} />
       ) : (
@@ -156,7 +156,7 @@ export function CurriculumDetailPage() {
                 </Link>
               </li>
             ))}
-            {courses.length === 0 && <li>This curriculum has no courses yet.</li>}
+            {courses.length === 0 && <li>This course path has no courses yet.</li>}
           </ol>
         </>
       )}
@@ -175,10 +175,15 @@ export function CreateCurriculumPage() {
   const [selected, setSelected] = useState<number[]>([]);
   const [errors, setErrors] = useState<{ title?: string; courses?: string }>({});
   const [submitting, setSubmitting] = useState(false);
+  const [courseLoadError, setCourseLoadError] = useState('');
 
   useEffect(() => {
     let active = true;
-    getCourses().then((value) => { if (active) setCourses(value); });
+    getCourseCatalog()
+      .then((value) => { if (active) setCourses(value); })
+      .catch((failure: Error) => {
+        if (active) setCourseLoadError(failure.message);
+      });
     return () => { active = false; };
   }, []);
 
@@ -191,7 +196,7 @@ export function CreateCurriculumPage() {
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     const nextErrors: { title?: string; courses?: string } = {};
-    if (!title.trim()) nextErrors.title = 'Give the curriculum a title.';
+    if (!title.trim()) nextErrors.title = 'Give the course path a title.';
     if (selected.length === 0) nextErrors.courses = 'Pick at least one course.';
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -208,15 +213,15 @@ export function CreateCurriculumPage() {
       const created = await createCurriculum(input);
       navigate(curriculumDetailPath(created.id));
     } catch (failure) {
-      setErrors({ title: failure instanceof Error ? failure.message : 'Could not create curriculum.' });
+      setErrors({ title: failure instanceof Error ? failure.message : 'Could not create course path.' });
       setSubmitting(false);
     }
   }
 
   return (
     <section className="m4-page curriculum-page">
-      <Link to={curriculumPath}>← Back to curriculum</Link>
-      <h1>Create a curriculum</h1>
+      <Link to={curriculumPath}>← Back to Course Paths</Link>
+      <h1>Create a course path</h1>
 
       <form className="curriculum-form" onSubmit={handleSubmit}>
         <div className="flex flex-col h-auto">
@@ -266,6 +271,7 @@ export function CreateCurriculumPage() {
             Courses{selected.length > 0 ? ` (${selected.length} selected)` : ''}
           </legend>
           {errors.courses && <p className="text-xs text-red-500">{errors.courses}</p>}
+          {courseLoadError && <p role="alert">{courseLoadError}</p>}
           <div className="curriculum-picker-grid">
             {courses.map((course) => (
               <label
@@ -284,7 +290,7 @@ export function CreateCurriculumPage() {
         </fieldset>
 
         <Button
-          label={submitting ? 'Creating…' : 'Create curriculum'}
+          label={submitting ? 'Creating…' : 'Create course path'}
           type="submit"
           disabled={submitting}
         />
