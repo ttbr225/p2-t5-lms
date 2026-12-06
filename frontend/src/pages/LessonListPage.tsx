@@ -35,13 +35,14 @@ function mapCourseModules(
           if (!item.lessonId) return [];
           return [{
             id: item.lessonId,
+            type: 'lesson',
             name: item.title,
             Class: response.courseTitle,
             lessonRoute: lessonViewPath(response.courseId, item.lessonId),
             dueDate: null,
             createdAt: item.createdAt ?? null,
             totalPoints: null,
-            classStatus: course.isActive,
+            isArchived: !course.isActive,
             isCompleted: completedLessons.has(item.lessonId),
           }];
         }
@@ -51,13 +52,14 @@ function mapCourseModules(
 
         return [{
           id: `assessment:${item.assessmentId}`,
+          type: 'assignment',
           name: assessment?.title ?? item.title,
           Class: response.courseTitle,
           lessonRoute: assessmentPath(item.assessmentId),
           dueDate: assessment?.dueAt || null,
           totalPoints: assessment?.latestScore?.totalPoints ?? assessment?.questionCount ?? null,
           earnedPoints: assessment?.latestScore?.earnedPoints ?? null,
-          classStatus: course.isActive && !assessment?.archived,
+          isArchived: !course.isActive || Boolean(assessment?.archived),
           isCompleted: Boolean(assessment?.completed || assessment?.latestScore),
         }];
       }),
@@ -72,6 +74,7 @@ export default function LessonListPage() {
   const [result, setResult] = useState<{
     key: string;
     items: LessonListItem[];
+    currentTime: number;
     error: string;
   }>();
   const requestKey = `${userId ?? ''}:${role ?? ''}`;
@@ -100,6 +103,7 @@ export default function LessonListPage() {
           setResult({
             key,
             items: mapCourseModules(courses, courseModules),
+            currentTime: Date.now(),
             error: '',
           });
         }
@@ -108,6 +112,7 @@ export default function LessonListPage() {
           setResult({
             key,
             items: [],
+            currentTime: Date.now(),
             error: getLearningContentErrorMessage(requestError),
           });
         }
@@ -133,7 +138,11 @@ export default function LessonListPage() {
       ) : currentResult?.error ? (
         <p role="alert">{currentResult.error}</p>
       ) : (
-        <LessonList items={currentResult?.items ?? []} />
+        <LessonList
+          items={currentResult?.items ?? []}
+          currentTime={currentResult?.currentTime ?? 0}
+          isStudent={role === 'STUDENT'}
+        />
       )}
     </main>
   );
