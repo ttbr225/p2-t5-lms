@@ -2,7 +2,8 @@
  * @file Inserts the Java Foundations course's 40 rich lessons into lms_content.
  * Run SQL/module3_java_demo.sql first. Copy its Java course ID and teacher ID below.
  * Module/lesson/question/choice IDs are fixed UUIDs for these starting records.
- * Reruns preserve existing drafts and published content instead of overwriting edits.
+ * Reruns preserve drafts/published content and recorded audit values. Missing audit
+ * fields on these demo documents are filled with example author/edit metadata.
  */
 (() => {
   const COURSE_ID = 2;
@@ -13267,6 +13268,10 @@
   const now = new Date();
   let inserted = 0;
   for (const lesson of startingLessons) {
+    // Demonstration dates represent a previously authored and edited course.
+    // Real create/edit endpoints always use the current server clock instead.
+    const createdAt = new Date(now.getTime());
+    const modifiedAt = new Date(now.getTime());
     const result = lms.lessons_mongo.updateOne(
       { _id: lesson._id },
       { $setOnInsert: {
@@ -13278,13 +13283,38 @@
         draft: lesson.content,
         published: lesson.content,
         created_by: NumberInt(TEACHER_ID),
-        created_at: now,
-        modified_at: null
+        created_at: createdAt,
+        modified_at: modifiedAt,
+        modified_by: NumberInt(TEACHER_ID)
       } },
       { upsert: true }
     );
     inserted += result.upsertedCount;
   }
+  let auditFieldsFilled = 0;
+  for (const lesson of startingLessons) {
+    const existing = lms.lessons_mongo.findOne({ _id: lesson._id, class_id: COURSE_ID });
+    if (!existing) continue;
+    const createdAt = existing.created_at instanceof Date ? existing.created_at :
+      existing.modified_at instanceof Date ? existing.modified_at : new Date(now.getTime());
+    const modifiedAt = new Date(Math.max(now.getTime(), createdAt.getTime()));
+    const examples = {
+      created_at: createdAt,
+      created_by: NumberInt(TEACHER_ID),
+      modified_at: modifiedAt,
+      modified_by: NumberInt(TEACHER_ID),
+    };
+    // Each update matches only a missing/null field, preserving a concurrent real edit.
+    for (const [field, value] of Object.entries(examples)) {
+      if (existing[field] != null) continue;
+      const result = lms.lessons_mongo.updateOne(
+        { _id: lesson._id, class_id: COURSE_ID, [field]: null },
+        { $set: { [field]: value } },
+      );
+      auditFieldsFilled += result.modifiedCount;
+    }
+  }
   print(`Inserted ${inserted} missing Java lessons. Existing lesson content was preserved.`);
+  print(`Filled ${auditFieldsFilled} missing audit fields. Existing audit values were preserved.`);
   print("The course contains 40 starting lessons across 10 modules. Student answers were not saved.");
 })();

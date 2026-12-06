@@ -1,69 +1,51 @@
-/** @file Loads a lesson/module and checks course ownership before mounting its editor. */
+/** @file Loads an authorized database draft and connects the existing rich lesson form. */
 import { useMemo } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { Link, Navigate, useLocation, useParams } from "react-router";
 import type { Role } from "../../types";
 import type { Lesson } from "../../interfaces/Lessons/Lesson";
-import { getLearningDemoActor } from "../../features/learningContent/demoActor";
-import {
-  canManageCourse,
-  courseModulesPath,
-  sameModuleId,
-} from "../../features/learningContent/learningContent";
-import { useCourseContent } from "../../features/learningContent/useCourseContent";
+import type { LearningActor } from "../../features/learningContent/learningContent";
+import { courseModulesPath, lessonEditorPath } from "../../features/learningContent/learningContent";
+import { useAuth } from "../../hooks/useAuth";
+import { usePublishedCourseModules } from "../../hooks/usePublishedCourseModules";
+import { useLessonEditor } from "../../hooks/useLessonEditor";
+import { toFrontendRole } from "../../utils/toFrontendRole";
+import { createDatabaseLesson, saveDatabaseLesson } from "../../api/lessonEditorApi";
+import { getLearningContentErrorMessage } from "../../utils/getLearningContentErrorMessage";
 import LessonEditorForm from "../../components/Lessons/Editor/LessonEditorForm";
 
-/** Mounts a fresh form for each lesson route so one draft cannot leak into another lesson. */
+/** Shows a form only after the backend confirms teacher ownership or admin access. */
 export default function LessonEditorPage({ role }: { role: Role }) {
   const { courseId: rawId, moduleId, lessonId } = useParams();
   const courseId = Number(rawId);
-  const actor = useMemo(() => getLearningDemoActor(role), [role]);
+  const { user, loading: authLoading } = useAuth();
+  const { data: course, error: courseError, loading: courseLoading } = usePublishedCourseModules(courseId, true);
+  const { data: editor, error: editorError, loading: editorLoading } = useLessonEditor(courseId, lessonId);
   const location = useLocation();
-  const { data, error } = useCourseContent(actor, courseId, location.pathname);
-  const blankLesson = useMemo<Lesson>(
-    () => ({
-      id: crypto.randomUUID(),
-      moduleId: moduleId ?? "",
-      name: "",
-      learningObjectives: [""],
-      description: { type: "doc", content: [{ type: "paragraph" }] },
-    }),
-    [moduleId],
-  );
-  const module = data?.modules.find((module) =>
-    sameModuleId(module.id, moduleId ?? ""),
-  );
-  const record = data?.lessons.find(
-    (record) =>
-      record.draft.id === lessonId &&
-      sameModuleId(record.draft.moduleId, moduleId ?? ""),
-  );
-  const failure = !canManageCourse(actor, courseId)
-    ? "You cannot edit lessons in this course."
-    : (error ??
-      (data && !module
-        ? "Module not found."
-        : data && lessonId && !record
-          ? "Lesson not found in this module."
-          : undefined));
-  if (failure)
-    return (
-      <main className="learning-page">
-        <p role="alert">{failure}</p>
-        <Link to={courseModulesPath(role, courseId)}>
-          Back to course modules
-        </Link>
-      </main>
-    );
-  if (!data || !module) return <p role="status">Loading lesson editor…</p>;
-  return (
-    <LessonEditorForm
-      key={`${location.pathname}:${role}`}
-      initialLesson={record?.draft ?? { ...blankLesson, moduleId: module.id }}
-      isNew={!lessonId}
-      courseId={courseId}
-      actor={actor}
-      moduleName={module.name}
-      initialNotice={location.state?.savedMessage}
-    />
-  );
+  const blankLesson = useMemo<Lesson>(() => ({ id: crypto.randomUUID(), moduleId: moduleId ?? "", name: "",
+    learningObjectives: [""], description: { type: "doc", content: [{ type: "paragraph" }] } }), [moduleId]);
+  if (authLoading) return <p role="status">Checking your account…</p>;
+  if (!user) return <Navigate to="/login" replace />;
+  const actualRole = toFrontendRole(user.role);
+  const backTo = `${courseModulesPath(actualRole, courseId)}?view=edit`;
+  if (role !== actualRole && moduleId)
+    return <Navigate to={lessonEditorPath(actualRole, courseId, moduleId, lessonId)} replace />;
+  const module = course?.modules.find((entry) => entry.id === moduleId);
+  const failure = courseError ?? editorError ?? (course && !course.canManage ? "You cannot edit this course." :
+    course && !module ? "Module not found in this course." : undefined);
+  if (failure) return <main className="learning-page"><div className="learning-container">
+    <p className="learning-error" role="alert">{failure}</p><Link className="learning-back" to={backTo}>Back to course modules</Link>
+  </div></main>;
+  if (courseLoading || editorLoading || !module || lessonId && !editor) return <p role="status">Loading lesson editor…</p>;
+  if (editor && editor.moduleId !== moduleId)
+    return <Navigate to={lessonEditorPath(actualRole, courseId, editor.moduleId, editor.id)} replace />;
+  const actor: LearningActor = { id: user.userId, role: actualRole, teachingCourseIds: course?.canManage ? [courseId] : [] };
+  const initialLesson: Lesson = editor ? { ...editor.draft, id: editor.id, moduleId: editor.moduleId } : blankLesson;
+  return <LessonEditorForm key={`${location.pathname}:${user.userId}:${editor?.version ?? "new"}`}
+    initialLesson={initialLesson} courseId={courseId} actor={actor} isNew={!lessonId} moduleName={module.name}
+    onSave={async (lesson, publish) => {
+      try {
+        if (lessonId && editor) await saveDatabaseLesson(courseId, lesson, editor.version, publish);
+        else await createDatabaseLesson(courseId, module.id, lesson, publish);
+      } catch (error) { throw new Error(getLearningContentErrorMessage(error, "save"), { cause: error }); }
+    }} />;
 }

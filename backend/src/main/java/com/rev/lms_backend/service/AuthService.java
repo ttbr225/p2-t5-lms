@@ -24,6 +24,10 @@ public class AuthService {
     }
 
     public RegisterResponse register(RegisterRequest request) {
+        // Public signup must not grant administrator access to every course.
+        if (request.role() == com.rev.lms_backend.enums.Roles.ADMIN) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "Administrator accounts cannot be self-registered.");
+        }
 
         Users user = new Users();
         String hashedPassword = passwordEncoder.encode(request.password());
