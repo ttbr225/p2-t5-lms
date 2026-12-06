@@ -1,12 +1,12 @@
 import { NavLink, Outlet, useNavigate } from 'react-router';
-import { assessmentsPath } from '../features/module4/assessment';
+import { assessmentsPath } from '../features/assessments/assessment';
 import { useAuth } from '../hooks/useAuth';
 import { logout } from '../api/authService';
 import Button from '../components/Button';
 import '../styles/dashboard-theme.css';
 
-export default function DashboardPage({ teacher = false }: { teacher?: boolean }) {
-    const { setUser } = useAuth();
+export default function DashboardPage() {
+    const { user, setUser } = useAuth();
     const navigate = useNavigate();
 
     async function handleLogout() {
@@ -29,10 +29,10 @@ export default function DashboardPage({ teacher = false }: { teacher?: boolean }
                         <NavLink to="/dashboard/lessons">Lessons</NavLink>
                         <NavLink to="/dashboard/course-paths">Course Paths</NavLink>
 
-                        {teacher
-                            ? <NavLink to="/teacher/dashboard/assignments">Assignments</NavLink>
-                            : <NavLink to={assessmentsPath}>Assessments</NavLink>
-                        }
+                        <NavLink to={assessmentsPath}>Assessments</NavLink>
+                        {user?.role === 'TEACHER' && (
+                            <NavLink to="/dashboard/assessments">Assessments</NavLink>
+                        )}
 
                         <div className="ml-auto">
                             <Button

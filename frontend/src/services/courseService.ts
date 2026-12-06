@@ -5,6 +5,10 @@ export async function getCourses(): Promise<Course[]> {
   return normalizeCourses(await courseAPIService.getEnrolledCourses());
 }
 
+export async function getTeachingCourses(): Promise<Course[]> {
+  return normalizeCourses(await courseAPIService.getTeachingCourses());
+}
+
 export async function getCourseCatalog(): Promise<Course[]> {
   return normalizeCourses(await courseAPIService.getCourseCatalog());
 }

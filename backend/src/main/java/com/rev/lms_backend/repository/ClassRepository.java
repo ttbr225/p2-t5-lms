@@ -9,6 +9,8 @@ import java.util.List;
 
 public interface ClassRepository extends JpaRepository<ClassModel, Integer> {
 
+    List<ClassModel> findByTeacherId(Integer teacherId);
+
     @Query(value = """
         SELECT c.*
         FROM classes c

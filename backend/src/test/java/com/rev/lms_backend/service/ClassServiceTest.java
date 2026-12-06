@@ -78,6 +78,43 @@ class ClassServiceTest {
         verify(classRepository, never()).findEnrolledClassesByStudentId(2);
     }
 
+    @Test
+    void getTeachingCoursesReturnsCoursesAssignedToTheAuthenticatedTeacher() {
+        Users teacher = user(2, Roles.TEACHER, "Taylor", "Teacher");
+        ClassModel taughtClass = new ClassModel();
+        taughtClass.setClassId(42);
+        taughtClass.setClassName("Java Basics");
+        taughtClass.setClassCategory("Development");
+        taughtClass.setTeacherId(2);
+        taughtClass.setLessonCount(12);
+        taughtClass.setDurationHours(8);
+        taughtClass.setStartDate(LocalDate.of(2026, 1, 1));
+        taughtClass.setEndDate(LocalDate.of(2027, 1, 1));
+        when(usersRepository.findByEmail("teacher@example.com")).thenReturn(Optional.of(teacher));
+        when(classRepository.findByTeacherId(2)).thenReturn(List.of(taughtClass));
+
+        var result = classService.getTeachingCourses("teacher@example.com");
+
+        assertEquals(1, result.size());
+        assertEquals(42, result.getFirst().id());
+        assertEquals("Java Basics", result.getFirst().title());
+        assertEquals("Taylor Teacher", result.getFirst().instructor());
+        verify(classRepository).findByTeacherId(2);
+    }
+
+    @Test
+    void getTeachingCoursesRejectsNonTeacherUsers() {
+        Users student = user(1, Roles.STUDENT, "Sam", "Student");
+        when(usersRepository.findByEmail("student@example.com")).thenReturn(Optional.of(student));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> classService.getTeachingCourses("student@example.com"));
+
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
+        verify(classRepository, never()).findByTeacherId(1);
+    }
+
     private Users user(int id, Roles role, String firstName, String lastName) {
         Users user = new Users();
         user.setUserId(id);

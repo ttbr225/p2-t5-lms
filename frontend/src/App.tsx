@@ -15,16 +15,14 @@ import {
   CurriculumDetailPage,
   CurriculumListPage,
 } from "./features/curriculum/CurriculumPages";
-import {
-  AssessmentPage,
-  AssessmentsPage,
-  CourseDetailsPage,
-  EnrollmentPage,
-} from "./features/module4/Module4Pages";
-import {
-  TeacherAssignmentRoster,
-  TeacherAssignmentsPage,
-} from "./features/module4/TeacherAssignmentsPage";
+import AssessmentsPage from "./features/assessments/AssessmentsPage";
+import CourseDetailsPage from "./features/assessments/CourseDetailsPage";
+import EnrollmentPage from "./features/assessments/EnrollmentPage";
+import AssessmentDetailPage from "./features/assessments/AssessmentDetailPage";
+import AssessmentPreviewPage from "./features/assessments/AssessmentPreviewPage";
+import AssessmentAttemptPage from "./features/assessments/AssessmentAttemptPage";
+import AssessmentEditorPage from "./features/assessments/AssessmentEditorPage";
+import AssessmentRosterPage from "./features/assessments/AssessmentRosterPage";
 import AdminPage from "./features/admin/AdminPage";
 import About from "./pages/About";
 import DashboardPage from "./pages/DashboardPage";
@@ -56,7 +54,7 @@ function App() {
           <Route path="assessments" element={<AssessmentsPage />} />
           <Route
             path="assessments/:assessmentId"
-            element={<AssessmentPage />}
+            element={<AssessmentDetailPage />}
           />
           <Route path="lessons" element={<LessonListPage />} />
           <Route path="course-paths" element={<CurriculumListPage />} />
@@ -83,61 +81,35 @@ function App() {
           />
         </Route>
 
-        <Route path="/student/dashboard" element={<DashboardPage />}>
-          <Route index element={<CourseManager />} />
-        </Route>
+        <Route path="/dashboard/management" element={<AdminPage />} />
 
-        <Route path="/teacher/dashboard" element={<DashboardPage teacher />}>
-          <Route index element={<CourseManager />} />
-          <Route path="assignments" element={<TeacherAssignmentsPage />} />
-          <Route
-            path="assignments/:assignmentId"
-            element={<TeacherAssignmentRoster />}
-          />
-        </Route>
-
-        <Route path="/admin/dashboard" element={<DashboardPage />}>
-          <Route index element={<CourseManager />} />
-        </Route>
-        <Route path="/admin" element={<AdminPage />} />
-
-        <Route
-          path="/student/notifications"
-          element={<NotifcationsPage />}
-        />
-        <Route
-          path="/teacher/notifications"
-          element={<NotifcationsPage />}
-        />
-        <Route
-          path="/admin/notifications"
-          element={<NotifcationsPage />}
-        />
+        <Route path="/notifications" element={<NotifcationsPage />} />
 
         <Route path="/lesson-preview" element={<LessonPreviewPage />} />
         <Route path="/lesson-editor-demo" element={<Temp_LessonEditorPage />} />
         <Route path="/module3-demo" element={<ModuleDemoPage />} />
 
-        {(["student", "teacher", "admin"] as const).map((role) => (
-          <Route key={role}>
-            <Route
-              path={`/${role}/courses/:courseId/modules`}
-              element={<CourseModulesPage role={role} />}
-            />
-            <Route
-              path={`/${role}/courses/:courseId/modules/:moduleId/lessons/new`}
-              element={<LessonEditorPage role={role} />}
-            />
-            <Route
-              path={`/${role}/courses/:courseId/modules/:moduleId/lessons/:lessonId/edit`}
-              element={<LessonEditorPage role={role} />}
-            />
-            <Route
-              path={`/${role}/courses/:courseId/lessons/:lessonId`}
-              element={<SavedLessonPage role={role} />}
-            />
-          </Route>
-        ))}
+        <Route path="/dashboard/assessments/:assessmentId/attempts/:attemptId" element={<AssessmentAttemptPage/>}/>
+        <Route path="/dashboard/assessments/:assessmentId/students" element={<AssessmentRosterPage/>}/>
+        <Route path="/dashboard/assessments/:assessmentId/preview" element={<AssessmentPreviewPage/>}/>
+        <Route path="/dashboard/courses/:courseId/modules/:moduleId/assessments/new" element={<AssessmentEditorPage/>}/>
+        <Route path="/dashboard/courses/:courseId/modules/:moduleId/assessments/:assessmentId/edit" element={<AssessmentEditorPage/>}/>
+        <Route
+          path="/dashboard/courses/:courseId/modules"
+          element={<CourseModulesPage />}
+        />
+        <Route
+          path="/dashboard/courses/:courseId/modules/:moduleId/lessons/new"
+          element={<LessonEditorPage />}
+        />
+        <Route
+          path="/dashboard/courses/:courseId/modules/:moduleId/lessons/:lessonId/edit"
+          element={<LessonEditorPage />}
+        />
+        <Route
+          path="/dashboard/courses/:courseId/lessons/:lessonId"
+          element={<SavedLessonPage />}
+        />
       </Route>
     </Routes>
   );

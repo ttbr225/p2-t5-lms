@@ -2,6 +2,8 @@
 import type { Lesson } from "./Lesson";
 /** SQL provides identity/location; MongoDB provides the rich content fields. */
 export interface PublishedLessonResponse {
+  completed: boolean;
+  canManage: boolean;
   id: string;
   moduleId: string;
   courseId: number;

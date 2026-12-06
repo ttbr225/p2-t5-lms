@@ -43,7 +43,7 @@ const defaultReview: ReviewData = {
     contentScore: 4,
     pacingScore: 3,
     reviewText:
-        "Excellent instructor. The assignments reinforced the material well.",
+        "Excellent instructor. The assessments reinforced the material well.",
     likes: 12,
     dislikes: 1,
     reviewerName: "John Doe",

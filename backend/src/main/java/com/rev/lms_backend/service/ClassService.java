@@ -48,6 +48,19 @@ public class ClassService {
                 .toList();
     }
 
+    public List<CourseResponse> getTeachingCourses(String email) {
+        Users teacher = usersRepository.findByEmail(email)
+                .filter(user -> user.getRoles() == Roles.TEACHER)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN));
+
+        List<ClassModel> classes = classRepository.findByTeacherId(teacher.getUserId());
+        Map<Integer, Users> teachers = Map.of(teacher.getUserId(), teacher);
+
+        return classes.stream()
+                .map(course -> toCourseResponse(course, teachers))
+                .toList();
+    }
+
     private CourseResponse toCourseResponse(ClassModel course, Map<Integer, Users> teachers) {
         Users teacher = teachers.get(course.getTeacherId());
         if (teacher == null) {

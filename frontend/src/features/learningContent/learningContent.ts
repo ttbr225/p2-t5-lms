@@ -40,11 +40,10 @@ export type CourseContent = {
   externalItems: ExternalModuleItem[];
 };
 
-/** Keeps keys unique across lessons, assessments, and assignments. */
+/** Keeps keys unique across lessons and assessments. */
 export function moduleItemKey(item: CourseModuleItem): string {
   if (item.kind === "lesson") return `lesson:${item.lessonId}`;
-  if (item.kind === "assessment") return `assessment:${item.assessmentId}`;
-  return `assignment:${item.assignmentId}`;
+  return `assessment:${item.assessmentId}`;
 }
 /** Handles the string module IDs already used by the assessment feature. */
 export function sameModuleId(
@@ -63,24 +62,22 @@ export function canManageCourse(
     (actor.role === "teacher" && actor.teachingCourseIds.includes(courseId))
   );
 }
-/** Creates role-specific frontend routes; these routes are not authentication. */
-export function courseModulesPath(role: Role, courseId: number): string {
-  return `/${role}/courses/${courseId}/modules`;
+/** Creates the shared course-content route; authorization is handled separately. */
+export function courseModulesPath(courseId: number): string {
+  return `/dashboard/courses/${courseId}/modules`;
 }
 /** Locates a lesson form inside its containing module. */
 export function lessonEditorPath(
-  role: Role,
   courseId: number,
   moduleId: CourseModuleId,
   lessonId?: string,
 ): string {
-  return `${courseModulesPath(role, courseId)}/${encodeURIComponent(String(moduleId))}/lessons/${lessonId ? `${encodeURIComponent(lessonId)}/edit` : "new"}`;
+  return `${courseModulesPath(courseId)}/${encodeURIComponent(String(moduleId))}/lessons/${lessonId ? `${encodeURIComponent(lessonId)}/edit` : "new"}`;
 }
 /** Links to a standalone lesson with an explicit course return destination. */
 export function lessonViewPath(
-  role: Role,
   courseId: number,
   lessonId: string,
 ): string {
-  return `/${role}/courses/${courseId}/lessons/${encodeURIComponent(lessonId)}`;
+  return `/dashboard/courses/${courseId}/lessons/${encodeURIComponent(lessonId)}`;
 }

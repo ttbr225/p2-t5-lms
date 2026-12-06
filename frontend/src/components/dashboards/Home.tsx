@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { LuSearch } from 'react-icons/lu';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../../hooks/useAuth';
-import { getCourseCatalog, getCourses } from '../../services/courseService';
+import { getCourseCatalog, getCourses, getTeachingCourses } from '../../services/courseService';
 import '../../styles/dashboard-theme.css';
 import type { Course, Role } from '../../types';
 import NotificationBell from '../notifications/NotificationBell';
@@ -12,6 +12,12 @@ import Pagination from './Pagination';
 import PromoCard from './PromoCard';
 
 type SortKey = 'newest' | 'title';
+type CourseLoadState = {
+    key: string;
+    courses: Course[];
+    error: string | null;
+};
+const EMPTY_COURSES: Course[] = [];
 
 
     
@@ -19,9 +25,15 @@ export default function Home(){
     const {user} = useAuth();
     const role = (user?.role.toLowerCase() ?? 'student') as Role;
     const me = {id: user?.userId ?? 0, role: (user?.role.toLowerCase() ?? 'student') as Role};
-    const[courses, setCourses] = useState<Course[]>([]);
-    const[loading, setLoading] = useState(true);
-    const[error, setError] = useState<string | null>(null);
+    const [courseLoadState, setCourseLoadState] = useState<CourseLoadState>({
+        key: '',
+        courses: [],
+        error: null,
+    });
+    const loadKey = `${role}:${user?.userId ?? 'anonymous'}`;
+    const loading = courseLoadState.key !== loadKey;
+    const courses = loading ? EMPTY_COURSES : courseLoadState.courses;
+    const error = loading ? null : courseLoadState.error;
 
     const [query, setQuery] = useState('');
     const [category, setCategory] = useState('All');
@@ -38,13 +50,25 @@ export default function Home(){
 
     useEffect(() => {
         let active = true;
-        const loadCourses = role === 'student' ? getCourses() : getCourseCatalog();
+        const requestKey = `${role}:${user?.userId ?? 'anonymous'}`;
+        const loadCourses = role === 'student'
+            ? getCourses()
+            : role === 'teacher'
+                ? getTeachingCourses()
+                : getCourseCatalog();
         loadCourses
-            .then((loadedCourses) => { if (active) setCourses(loadedCourses); })
-            .catch((e: Error) => { if (active) setError(e.message); })
-            .finally(() => { if (active) setLoading(false); });
+            .then((loadedCourses) => {
+                if (active) {
+                    setCourseLoadState({ key: requestKey, courses: loadedCourses, error: null });
+                }
+            })
+            .catch((e: Error) => {
+                if (active) {
+                    setCourseLoadState({ key: requestKey, courses: [], error: e.message });
+                }
+            });
         return () => { active = false; };
-    }, [role]);
+    }, [role, user?.userId]);
 
     const categories = useMemo(() => ['All', ...new Set(courses.map((c) => c.category))], [courses]);
     const instructors = useMemo(() => ['All', ...new Set(courses.map((c) => c.instructor))], [courses]);
@@ -65,7 +89,7 @@ export default function Home(){
  }, [courses, query, category, instructor, sort, status]);
 
 
-const filterKey = [query, category, instructor, sort, perPage, status].join('|');
+const filterKey = [query, category, instructor, sort, perPage, status, role, user?.userId].join('|');
 const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
 if (filterKey !== prevFilterKey) {
     setPrevFilterKey(filterKey);
@@ -83,7 +107,7 @@ const visible = filtered.slice((page - 1) * perPage, page * perPage);
 const navigate = useNavigate();
 const handleExplore = () => navigate('/dashboard/enrollment');
 const handleCreate = () => null; //Create courses logic here
-const handleRequests = () => navigate('/admin');
+const handleRequests = () => navigate('/dashboard/management');
 
 return(
     <section>
@@ -160,7 +184,6 @@ return(
               <CourseCard
                 key={course.id}
                 course={course}
-                role={role}
               />
             ))}
             {visible.length === 0 && <p className="state">No courses match your filters.</p>}
