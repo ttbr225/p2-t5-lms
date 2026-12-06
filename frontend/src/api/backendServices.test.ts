@@ -7,7 +7,7 @@ import { adminAPIService } from './AdminAPIService';
 import type { CourseApiResponse } from './CourseAPIService';
 import type { NewCurriculum } from '../features/curriculum/curriculum';
 import { getCourseCatalog, getCourses, getTeachingCourses } from '../services/courseService';
-import { enroll, loadModule4, submitAssessment } from '../features/module4/module4Service';
+import { enroll, start, saveAnswers, submit } from '../features/assessments/assessmentApi';
 
 function response<T>(data: T, status = 200): AxiosResponse<T> {
   return {
@@ -68,35 +68,17 @@ describe('course API', () => {
 });
 
 describe('enrollment and assessment API', () => {
-  it('loads progress together with the full course catalog', async () => {
-    const progress = {
-      courseIds: [8],
-      results: {},
-      assessments: [],
-    };
-    vi.spyOn(api, 'get').mockImplementation(async (url) => (
-      url === 'v1/module4/progress' ? response(progress) : response([course])
-    ));
-
-    const data = await loadModule4();
-
-    expect(data.courses[0].id).toBe(8);
-    expect(data.courseIds).toEqual([8]);
-    expect(api.get).toHaveBeenCalledWith('v1/module4/progress');
-    expect(api.get).toHaveBeenCalledWith('courses');
-  });
-
-  it('posts enrollments and assessment answers to their backend routes', async () => {
+  it('separates reserving an attempt, autosaving, and submitting its latest revision', async () => {
     const post = vi.spyOn(api, 'post').mockResolvedValue(response(undefined, 204));
-
+    const put = vi.spyOn(api, 'put').mockResolvedValue(response(undefined, 204));
     await enroll(8);
-    await submitAssessment(17, { q1: 'a' }, 'attempt-1');
-
-    expect(post).toHaveBeenNthCalledWith(1, 'v1/module4/enrollments/8', {});
-    expect(post).toHaveBeenNthCalledWith(2, 'v1/assessments/17/attempts', {
-      answers: { q1: 'a' },
-      attemptId: 'attempt-1',
-    });
+    await start(17, 'request-uuid');
+    await saveAnswers(17, 'attempt-uuid', { q1: 'a' }, 4);
+    await submit(17, 'attempt-uuid', { q1: 'a' }, 5);
+    expect(post).toHaveBeenNthCalledWith(1, '/v1/enrollments/8');
+    expect(post).toHaveBeenNthCalledWith(2, '/v1/assessments/17/attempts', { requestId:'request-uuid' });
+    expect(put).toHaveBeenCalledWith('/v1/assessments/17/attempts/attempt-uuid/answers', {answers:{q1:'a'},revision:4});
+    expect(post).toHaveBeenNthCalledWith(3, '/v1/assessments/17/attempts/attempt-uuid/submit', {answers:{q1:'a'},revision:5});
   });
 });
 

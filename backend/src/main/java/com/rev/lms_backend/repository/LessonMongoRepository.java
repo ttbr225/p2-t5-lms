@@ -28,7 +28,7 @@ import static com.mongodb.client.model.Projections.include;
 public class LessonMongoRepository {
     private final MongoClient client;
     private final MongoCollection<Document> lessons;
-    private final MongoCollection<Document> assignments;
+    private final MongoCollection<Document> assessments;
 
     /** Creates a managed client; a blank URI leaves other modules able to start. */
     @Autowired
@@ -36,14 +36,14 @@ public class LessonMongoRepository {
         if (uri.isBlank()) {
             client = null;
             lessons = null;
-            assignments = null;
+            assessments = null;
         } else {
             ConnectionString connection = new ConnectionString(uri);
             client = MongoClients.create(connection);
             String database = connection.getDatabase();
             var store = client.getDatabase(database == null ? "lms_content" : database);
             lessons = store.getCollection("lessons_mongo");
-            assignments = store.getCollection("assignments_mongo");
+            assessments = store.getCollection("assessments_mongo");
         }
     }
 
@@ -51,7 +51,7 @@ public class LessonMongoRepository {
     LessonMongoRepository(MongoCollection<Document> lessons) {
         this.client = null;
         this.lessons = lessons;
-        this.assignments = null;
+        this.assessments = null;
     }
 
     /** Fetches only published titles for SQL-registered lessons, using one Mongo query. */
@@ -188,16 +188,16 @@ public class LessonMongoRepository {
         } catch (MongoException error) { throw unavailable(); }
     }
 
-    /** Protects nonempty modules, including assignment references not yet registered in SQL items. */
+    /** Protects nonempty modules, including assessment references not yet registered in SQL items. */
     public boolean hasActiveModuleContent(int courseId, String moduleId) {
         requireConfigured();
-        if (assignments == null) throw unavailable();
+        if (assessments == null) throw unavailable();
         try {
             boolean lessonExists = lessons.find(and(eq("class_id", courseId), eq("module_id", moduleId), eq("deleted_at", null)))
                 .projection(include("_id")).first() != null;
-            boolean assignmentExists = assignments.find(and(eq("class_id", courseId), eq("module_id", moduleId)))
+            boolean assessmentExists = assessments.find(and(eq("class_id", courseId), eq("module_id", moduleId), eq("deleted_at", null)))
                 .projection(include("_id")).first() != null;
-            return lessonExists || assignmentExists;
+            return lessonExists || assessmentExists;
         } catch (MongoException error) { throw unavailable(); }
     }
 

@@ -32,7 +32,7 @@ export interface NewCurriculum {
   courseIds: number[];
 }
 
-// Route helpers — keeps path strings in one place (mirrors features/module4/assessment.ts).
+// Route helpers — keeps path strings in one place (mirrors features/assessments/assessment.ts).
 export const curriculumPath = '/dashboard/course-paths';
 export const curriculumCreatePath = `${curriculumPath}/new`;
 export const curriculumDetailPath = (id: number | string) => `${curriculumPath}/${id}`;

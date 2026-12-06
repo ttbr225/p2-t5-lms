@@ -8,6 +8,8 @@ import { useAuth } from "../../hooks/useAuth";
 import { usePublishedCourseModules } from "../../hooks/usePublishedCourseModules";
 import { getLearningContentErrorMessage } from "../../utils/getLearningContentErrorMessage";
 import { courseModulesPath } from "../../features/learningContent/learningContent";
+import * as assessments from "../../features/assessments/assessmentApi";
+import "../../features/assessments/assessments.css";
 import * as management from "../../api/courseManagementApi";
 import CourseModuleCard from "../../components/Modules/CourseModuleCard";
 import PublishedCourseModuleCard from "../../components/Modules/PublishedCourseModuleCard";
@@ -25,7 +27,8 @@ export default function CourseModulesPage() {
   const { user, loading: authLoading } = useAuth();
   const [search, setSearch] = useSearchParams();
   const editing = search.get("view") === "edit" || (!search.get("view") && !!user && user.role !== "STUDENT");
-  const { data, error, loading, refresh } = usePublishedCourseModules(courseId, editing);
+  const teacherView = search.get("view") === "teacher";
+  const { data, error, loading, refresh, offset, patchCompletion } = usePublishedCourseModules(courseId, editing);
   const location = useLocation();
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState("");
@@ -70,12 +73,17 @@ export default function CourseModulesPage() {
     if (drag.lessonId) {
       const lessonId = drag.lessonId;
       perform(() => management.moveLesson(courseId, lessonId, source.id, targetId, index), "Lesson order saved.");
+    } else if (drag.assessmentId) {
+      const id=drag.assessmentId;
+      perform(()=>assessments.moveAssessment(id,source.id,targetId,index),"Assessment order saved.");
     } else if (source.id === targetId) {
       const ids = source.items.map((item) => item.id); const from = ids.indexOf(drag.itemId); if (from < 0) return;
       const [id] = ids.splice(from, 1); ids.splice(from < index ? index - 1 : index, 0, id);
       perform(() => management.reorderItems(courseId, source.id, ids), "Content order saved.");
     }
   }
+  /** A checkbox updates without rebuilding all module cards; database failures restore the check. */
+  async function complete(id:string,done:boolean){setPending(true);setFailure("");patchCompletion(id,done);try{await assessments.completeLesson(courseId,id,done);setNotice(done?"Lesson marked complete.":"Completion removed.");}catch(error){patchCompletion(id,!done);setFailure(getLearningContentErrorMessage(error,"save"));}finally{setPending(false);}}
   if (authLoading) return <p role="status">Checking your account…</p>;
   if (!user) return <Navigate to="/login" replace />;
   if (editing && user.role === "STUDENT") return <Navigate to={courseModulesPath(courseId)} replace />;
@@ -89,7 +97,8 @@ export default function CourseModulesPage() {
     </div><span className="learning-hero-symbol" aria-hidden="true"><LuLayers /></span></header>
     {data?.canManage && <div className="lesson-form__view-controls" role="group" aria-label="Course view">
       <button type="button" className="learning-button learning-button--secondary" aria-pressed={editing} disabled={busy} onClick={() => setSearch({ view: "edit" })}>Edit mode</button>
-      <button type="button" className="learning-button learning-button--secondary" aria-pressed={!editing} disabled={busy} onClick={() => setSearch({ view: "preview" })}>Student preview</button>
+      <button type="button" className="learning-button learning-button--secondary" aria-pressed={!editing && !teacherView} disabled={busy} onClick={() => setSearch({ view: "preview" })}>Student preview</button>
+      <button type="button" className="learning-button learning-button--secondary" aria-pressed={teacherView} disabled={busy} onClick={()=>setSearch({view:"teacher"})}>Teacher View</button>
     </div>}
     {loading && <p role="status">Loading modules…</p>}
     {error && <p className="learning-error" role="alert">{error}</p>}
@@ -110,10 +119,14 @@ export default function CourseModulesPage() {
           onMoveModule={(direction) => moveModule(module.id, modules[index + direction].id)}
           onRename={(name) => change(() => management.renameModule(courseId, module.id, name), "Module renamed.")}
           onDeleteModule={() => { setFailure(""); setConfirmation({ title: "Delete this module?", description: `“${module.name}” is empty and will be removed.`, label: "Delete module", action: () => management.deleteModule(courseId, module.id), message: "Module deleted." }); }}
+          onDeleteAssessment={(id,title)=>{setFailure("");setConfirmation({title:"Delete this assessment?",description:`“${title}” will be removed from this course. Submitted results are kept.`,label:"Delete assessment",action:()=>assessments.deleteAssessment(id),message:"Assessment deleted."});}}
+          onTransferAssessment={(id,target)=>perform(()=>assessments.moveAssessment(id,module.id,target),"Assessment moved.")}
           onDeleteLesson={(id, title) => { setFailure(""); setConfirmation({ title: "Delete this lesson?", description: `“${title}” will be removed from this course and will no longer be available to students.`, label: "Delete lesson", action: () => management.deleteLesson(courseId, id), message: "Lesson deleted." }); }}
           onReorder={(ids) => perform(() => management.reorderItems(courseId, module.id, ids), "Lesson order saved.")}
           onTransfer={(id, target) => perform(() => management.moveLesson(courseId, id, module.id, target), "Lesson moved to its new module.")} /> :
-        <PublishedCourseModuleCard key={module.id} module={module} number={index + 1} courseId={courseId} />)}
+        <PublishedCourseModuleCard key={module.id} module={module} number={index + 1} courseId={courseId}
+          assessments={data.assessments} completed={data.completedLessonIds} mode={data.canManage?(teacherView?"teacher":"preview"):"student"} offset={offset} pending={pending}
+          onComplete={(id,done)=>void complete(id,done)} />)}
       </div>
       {!modules.length && <p className="learning-empty">{editing ? "No modules have been added yet." : "No published content is available yet."}</p>}
     </>}

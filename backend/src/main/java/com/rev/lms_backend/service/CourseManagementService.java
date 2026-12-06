@@ -56,7 +56,7 @@ public class CourseManagementService {
         inCourse(courseId, () -> {
             module(courseId, moduleId);
             if (modules.hasModuleContent(courseId, moduleId) || lessons.hasActiveModuleContent(courseId, moduleId)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Remove all lessons and assignments before deleting this module.");
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Remove all lessons and assessments before deleting this module.");
             }
             modules.deleteEmptyModule(courseId, moduleId);
             modules.setModuleOrder(courseId, modules.findModules(courseId).stream().map(ModuleSummary::id).toList());

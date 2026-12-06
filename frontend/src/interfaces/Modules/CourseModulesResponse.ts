@@ -6,4 +6,7 @@ export interface CourseModulesResponse {
   courseTitle: string;
   modules: PublishedCourseModule[];
   canManage: boolean;
+  completedLessonIds: string[];
+  assessments: Record<number, import("../../features/assessments/assessment").AssessmentSummary>;
+  serverNow: string;
 }

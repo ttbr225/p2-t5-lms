@@ -15,21 +15,24 @@ export function usePublishedCourseModules(courseId: number, editing = false) {
   const refresh = useCallback(() => setRevision((current) => current + 1), []);
   const validCourse = Number.isInteger(courseId) && courseId > 0;
   const [result, setResult] = useState<{
-    scope: string; key: string; data?: CourseModulesResponse; error?: string;
+    scope: string; key: string; data?: CourseModulesResponse; offset?:number; error?: string;
   }>();
   useEffect(() => {
     if (authLoading || !userId || !validCourse) return;
     const request = new AbortController();
     getPublishedCourseModules(courseId, request.signal, editing)
-      .then((data) => { if (!request.signal.aborted) setResult({ scope, key, data }); })
+      .then((data) => { if (!request.signal.aborted) setResult({ scope, key, data, offset: Date.parse(data.serverNow)-Date.now() }); })
       .catch((error: unknown) => {
         if (!request.signal.aborted) setResult({ scope, key, error: getLearningContentErrorMessage(error) });
       });
     return () => request.abort();
   }, [authLoading, userId, courseId, validCourse, editing, key, scope]);
+  /** Updates a private checkmark immediately; a failed save restores its prior value. */
+  function patchCompletion(id:string,done:boolean){setResult(old=>old?.scope===scope&&old.data?{...old,data:{...old.data,completedLessonIds:done?[...new Set([...old.data.completedLessonIds,id])]:old.data.completedLessonIds.filter(value=>value!==id)}}:old);}
   const current = result?.key === key ? result : undefined;
   return {
-    refresh,
+    refresh, patchCompletion,
+    offset: result?.scope === scope ? result.offset ?? 0 : 0,
     data: current?.data ?? (result?.scope === scope ? result.data : undefined),
     error: validCourse ? current?.error : "Choose a valid course.",
     loading: authLoading || (!!userId && validCourse && !current),

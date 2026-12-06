@@ -367,7 +367,7 @@ export default function LessonList({ items }: LessonListProps) {
               ))}
             </div>
           ) : (
-            <p className="lesson-list__empty">No {groupLabels[group].toLowerCase()} lessons or assignments.</p>
+            <p className="lesson-list__empty">No {groupLabels[group].toLowerCase()} lessons or assessments.</p>
           )}
         </section>
       ))}

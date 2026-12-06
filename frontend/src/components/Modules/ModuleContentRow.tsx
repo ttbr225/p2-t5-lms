@@ -15,7 +15,7 @@ import type {
   CourseModuleId,
 } from "../../interfaces/Modules/CourseModule";
 import LessonMoveMenu from "./LessonMoveMenu";
-import ExternalContentActions from "./ExternalContentActions";
+
 type Props = {
   title: string;
   kind: string;
@@ -105,9 +105,6 @@ export default function ModuleContentRow({
           >
             <LuArrowDown aria-hidden="true" />
           </button>
-          {(kind === "assessment" || kind === "assignment") && (
-            <ExternalContentActions kind={kind} disabled={disabled} />
-          )}
           {editHref && (
             <Link
               className="learning-button learning-button--secondary learning-button--small learning-button--row-action"
@@ -135,7 +132,7 @@ export default function ModuleContentRow({
               disabled={disabled}
             >
               <LuTrash2 aria-hidden="true" />
-              Delete lesson
+              Delete {kind}
             </button>
           )}
         </div>

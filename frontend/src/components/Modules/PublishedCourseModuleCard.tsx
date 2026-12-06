@@ -1,54 +1,166 @@
-/** @file Displays a real module's published links using the existing course styling. */
+/** Published mixed content with private completion, assessment availability, and teacher roster links. */
 import { Link } from "react-router";
-import { LuBookOpen, LuClipboardList, LuLayers, LuPencil, LuPlus } from "react-icons/lu";
+import {
+  LuBookOpen,
+  LuClipboardList,
+  LuLayers,
+  LuCircleCheck,
+} from "react-icons/lu";
 import type { PublishedCourseModule } from "../../interfaces/Modules/PublishedCourseModule";
-import { lessonEditorPath, lessonViewPath } from "../../features/learningContent/learningContent";
-import { assessmentPath } from "../../features/module4/assessment";
-
-type Props = { module: PublishedCourseModule; number: number; courseId: number; editing?: boolean };
-
-/** Preserves the server's item order; lesson bodies load only after a link is opened. */
-export default function PublishedCourseModuleCard({ module, number, courseId, editing = false }: Props) {
-  if (!module.items.length && !editing) return null;
+import type { AssessmentSummary } from "../../features/assessments/assessment";
+import { lessonViewPath } from "../../features/learningContent/learningContent";
+import {
+  assessmentPath,
+  availability,
+  dateLabel,
+  previewPath,
+  rosterPath,
+} from "../../features/assessments/assessment";
+import AssessmentStartButton from "../../features/assessments/AssessmentStartButton";
+import AssessmentScore from "../../features/assessments/AssessmentScore";
+import { useAssessmentClock } from "../../features/assessments/useAssessmentResource";
+type Props = {
+  module: PublishedCourseModule;
+  number: number;
+  courseId: number;
+  assessments?: Record<number, AssessmentSummary>;
+  completed?: string[];
+  mode?: "student" | "preview" | "teacher";
+  offset?: number;
+  onComplete?: (id: string, done: boolean) => void;
+  pending?: boolean;
+};
+export default function PublishedCourseModuleCard({
+  module,
+  number,
+  courseId,
+  assessments = {},
+  completed = [],
+  mode = "student",
+  offset = 0,
+  onComplete,
+  pending = false,
+}: Props) {
+  const now = useAssessmentClock() + offset;
+  if (!module.items.length) return null;
   return (
     <section className="learning-module" aria-label={`Module ${module.name}`}>
       <header className="learning-module__header">
         <div className="learning-module__identity">
-          <span className="learning-module__symbol"><LuLayers aria-hidden="true" /></span>
+          <span className="learning-module__symbol">
+            <LuLayers aria-hidden="true" />
+          </span>
           <div className="learning-module__name">
-            <p className="learning-module__number">Module {String(number).padStart(2, "0")}</p>
+            <p className="learning-module__number">
+              Module {String(number).padStart(2, "0")}
+            </p>
             <h2>{module.name}</h2>
           </div>
         </div>
-        {editing && <div className="learning-module__actions"><div className="learning-module__action-buttons">
-          <Link className="learning-button learning-button--create learning-button--small learning-button--module-action"
-            to={lessonEditorPath(courseId, module.id)}><LuPlus aria-hidden="true" />Add lesson</Link>
-          <button type="button" className="learning-button learning-button--create learning-button--small learning-button--module-action"
-            disabled title="Assignment creation will be connected with the assessment feature."><LuPlus aria-hidden="true" />Add assignment</button>
-        </div></div>}
       </header>
       <ol className="learning-module__items">
         {module.items.map((item) => {
-          const href = item.kind === "lesson" && item.lessonId
-            ? editing ? lessonEditorPath(courseId, module.id, item.lessonId) : lessonViewPath(courseId, item.lessonId)
-            : item.kind === "assessment" && item.assessmentId !== null
-              ? assessmentPath(item.assessmentId)
+          const a =
+            item.assessmentId !== null
+              ? assessments[item.assessmentId]
               : undefined;
+          const window = a ? availability(a, now) : null;
+          const done = item.lessonId
+            ? completed.includes(item.lessonId)
+            : !!a?.completed;
           return (
             <li key={item.id}>
               <div className="learning-content-row">
                 <span className="learning-content-row__icon" aria-hidden="true">
-                  {item.kind === "lesson" ? <LuBookOpen /> : <LuClipboardList />}
+                  {item.kind === "lesson" ? (
+                    <LuBookOpen />
+                  ) : (
+                    <LuClipboardList />
+                  )}
                 </span>
                 <div className="learning-content-row__main">
-                  {href ? <Link draggable={false} to={href}>{item.title}</Link> : <span>{item.title}</span>}
-                  <p className="learning-content-row__meta"><span>{item.kind}</span></p>
+                  {item.lessonId ? (
+                    <Link to={lessonViewPath(courseId, item.lessonId)}>
+                      {item.title}
+                    </Link>
+                  ) : a ? (
+                    mode === "teacher" ? (
+                      <Link to={rosterPath(a.id)}>{item.title}</Link>
+                    ) : mode === "preview" ? (
+                      <Link to={previewPath(a.id)}>{item.title}</Link>
+                    ) : (
+                      <AssessmentStartButton
+                        assessment={a}
+                        disabled={
+                          window !== "open" ||
+                          (!a.activeAttemptId && a.attemptsRemaining === 0)
+                        }
+                      />
+                    )
+                  ) : (
+                    <span>{item.title}</span>
+                  )}
+                  <p className="learning-content-row__meta">{item.kind}</p>
                 </div>
-                {editing && item.kind === "lesson" && item.lessonId && (
-                  <div className="learning-content-row__actions">
-                    <Link className="learning-button learning-button--secondary learning-button--small learning-button--row-action"
-                      to={lessonEditorPath(courseId, module.id, item.lessonId)}><LuPencil aria-hidden="true" />Edit</Link>
+                {item.lessonId && mode !== "preview" && (
+                  <label className="lesson-completion-control">
+                    <input
+                      type="checkbox"
+                      checked={done}
+                      disabled={pending}
+                      onChange={(e) =>
+                        onComplete?.(item.lessonId!, e.target.checked)
+                      }
+                    />
+                    {mode === "teacher" ? "Taught" : "Complete"}
+                  </label>
+                )}
+                {a && mode !== "preview" && (
+                  <div className="assessment-row-state">
+                    {mode === "teacher" ? (
+                      <Link
+                        className="learning-button learning-button--secondary learning-button--small"
+                        to={rosterPath(a.id)}
+                      >
+                        Student results
+                      </Link>
+                    ) : (
+                      <>
+                        {a.latestScore && (
+                          <Link
+                            to={assessmentPath(a.id)}
+                            aria-label={`Results for ${a.title}`}
+                          >
+                            <AssessmentScore score={a.latestScore} />
+                          </Link>
+                        )}
+                        <div className="assessment-dates">
+                          <span>
+                            {window === "future"
+                              ? `Opens On: ${dateLabel(a.startAt)}`
+                              : window === "closed"
+                                ? `Closed On: ${dateLabel(a.dueAt)}`
+                                : `Due By: ${dateLabel(a.dueAt)}`}
+                          </span>
+                          <span>
+                            {a.attemptsRemaining} attempts left
+                            {a.activeAttemptId ? " · In progress" : ""}
+                          </span>
+                        </div>
+                      </>
+                    )}
                   </div>
+                )}
+                {done && mode !== "preview" && (
+                  <LuCircleCheck
+                    className="learning-completed"
+                    role="img"
+                    aria-label={
+                      item.kind === "lesson"
+                        ? "Lesson completed"
+                        : "Assessment completed"
+                    }
+                  />
                 )}
               </div>
             </li>
