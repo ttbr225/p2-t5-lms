@@ -52,7 +52,7 @@ public class AssessmentRosterService {
     public AssessmentRosterResponse roster(Principal principal, int id) {
         var ref = authoring.reference(id);
         access.requireManager(principal, ref.courseId());
-        Document assessment = authoring.stored(id);
+        Document assessment = authoring.published(id);
         List<Document> all =
                 attempts.forAssessment(id).stream().map(service::expireIfNeeded).toList();
         List<AssessmentRosterStudent> students =

@@ -9,7 +9,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/assessments")
@@ -21,21 +20,6 @@ public class AssessmentManagementController {
             AssessmentAuthoringService authoring, AssessmentRosterService rosters) {
         this.authoring = authoring;
         this.rosters = rosters;
-    }
-
-    @GetMapping("/courses/{courseId}/questions")
-    public List<AssessmentBankQuestion> bank(
-            Principal principal, @PathVariable("courseId") int course) {
-        return authoring.bank(principal, course);
-    }
-
-    @PostMapping("/courses/{courseId}/questions")
-    @ResponseStatus(HttpStatus.CREATED)
-    public AssessmentBankQuestion question(
-            Principal principal,
-            @PathVariable("courseId") int course,
-            @RequestBody AssessmentBankQuestionRequest input) {
-        return authoring.addQuestion(principal, course, input);
     }
 
     @GetMapping("/courses/{courseId}/modules/{moduleId}/editor")

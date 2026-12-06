@@ -7,6 +7,7 @@ import { assessmentPath } from "./assessment";
 
 import AssessmentQuestions from "./AssessmentQuestions";
 import AssessmentScore from "./AssessmentScore";
+import { formatTimeRemaining } from "./formatTimeRemaining";
 import ConfirmationDialog from "../../components/shared/ConfirmationDialog";
 import { getLearningContentErrorMessage } from "../../utils/getLearningContentErrorMessage";
 import "../../styles/Modules/CourseModules.css";
@@ -163,7 +164,10 @@ export default function AssessmentAttemptForm({
         >
           <strong>
             {seconds
-              ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} remaining`
+              ? formatTimeRemaining(
+                  attempt.deadlineAt,
+                  clock.now + clock.offset,
+                )
               : "Time ended — checking submission…"}
           </strong>
           <span>

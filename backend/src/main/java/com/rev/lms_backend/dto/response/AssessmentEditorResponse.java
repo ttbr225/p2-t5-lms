@@ -1,9 +1,14 @@
-/** Manager-only content needed by the create/edit assessment screen. */
+/** Manager-only draft content; students never receive the bank or correct-option IDs. */
 package com.rev.lms_backend.dto.response;
 
-/** Immutable HTTP data; authentication and audit values are supplied by the service. */
+import java.util.List;
+
 public record AssessmentEditorResponse(
         AssessmentSummary assessment,
         String moduleName,
-        java.util.List<String> questionIds,
-        java.util.List<AssessmentBankQuestion> questionBank) {}
+        List<AssessmentBankQuestion> fixedQuestions,
+        boolean bankEnabled,
+        int bankDrawCount,
+        List<AssessmentBankQuestion> bankQuestions,
+        String publicationStatus,
+        boolean hasPublished) {}

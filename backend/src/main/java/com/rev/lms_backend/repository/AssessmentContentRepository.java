@@ -1,4 +1,4 @@
-/** Stores assessment content and the existing reusable course question bank. */
+/** Stores each assessment with its own draft, publication, and private question bank. */
 package com.rev.lms_backend.repository;
 
 import static com.mongodb.client.model.Filters.*;
@@ -23,9 +23,7 @@ public class AssessmentContentRepository {
         return store.collection("assessments_mongo").find(eq("assessment_id", id)).first();
     }
 
-    /**
-     * One metadata query per course; projection does not send answer keys to the module service.
-     */
+    /** Compact draft/published metadata only; question arrays are never needed for module rows. */
     public List<Document> summaries(int courseId) {
         return store.collection("assessments_mongo")
                 .find(and(eq("class_id", courseId), eq("deleted_at", null)))
@@ -34,28 +32,13 @@ public class AssessmentContentRepository {
                                 "assessment_id",
                                 "class_id",
                                 "module_id",
-                                "assessment_name",
-                                "description",
-                                "start_at",
-                                "due_by",
-                                "time_limit_minutes",
-                                "max_attempts",
                                 "version",
-                                "question_count"))
+                                "published_version",
+                                "publication_status",
+                                "draft_summary",
+                                "published_summary",
+                                "deleted_at"))
                 .into(new ArrayList<>());
-    }
-
-    /** Course-scoped bank results are used only after manager authorization. */
-    public List<Document> bank(int courseId) {
-        return store.collection("question_bank")
-                .find(eq("class_id", courseId))
-                .sort(Sorts.ascending("prompt", "_id"))
-                .into(new ArrayList<>());
-    }
-
-    /** Persists a newly authored question with server audit values. */
-    public void addQuestion(Document question) {
-        store.collection("question_bank").insertOne(question);
     }
 
     /** Inserts a new assessment; SQL registration is coordinated by the authoring service. */

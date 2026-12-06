@@ -30,6 +30,12 @@ export default function AssessmentPreviewPage() {
             Student preview · No attempt is used
           </p>
           <h1>{data.assessment.title}</h1>
+          {data.randomized && (
+            <p className="assessment-preview-warning">
+              This is a sample preview. Students may receive different bank
+              questions.
+            </p>
+          )}
           <p>{data.assessment.description}</p>
           <AssessmentQuestions questions={data.questions} />
         </>

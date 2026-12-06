@@ -7,7 +7,6 @@ import type {
   AssessmentDetail,
   EditorData,
   AssessmentSave,
-  BankQuestion,
   Roster,
   Question,
 } from "./assessment";
@@ -16,9 +15,11 @@ export const detail = async (id: number) =>
   (await api.get<AssessmentDetail>(`${base}/${id}`)).data;
 export const preview = async (id: number) =>
   (
-    await api.get<{ assessment: AssessmentSummary; questions: Question[] }>(
-      `${base}/${id}/preview`,
-    )
+    await api.get<{
+      assessment: AssessmentSummary;
+      questions: Question[];
+      randomized: boolean;
+    }>(`${base}/${id}/preview`)
   ).data;
 export const editor = async (course: number, module: string, id?: number) =>
   (
@@ -28,12 +29,6 @@ export const editor = async (course: number, module: string, id?: number) =>
         : `${base}/courses/${course}/modules/${module}/editor`,
     )
   ).data;
-export const addQuestion = async (
-  course: number,
-  input: { prompt: string; options: string[]; correctIndex: number },
-) =>
-  (await api.post<BankQuestion>(`${base}/courses/${course}/questions`, input))
-    .data;
 export const saveAssessment = async (
   course: number,
   module: string,

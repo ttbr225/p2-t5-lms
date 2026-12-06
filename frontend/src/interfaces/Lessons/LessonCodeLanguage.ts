@@ -15,4 +15,5 @@ export type LessonCodeLanguage =
   | "html"
   | "css"
   | "nasm"
-  | "sql";
+  | "sql"
+  | "bash";

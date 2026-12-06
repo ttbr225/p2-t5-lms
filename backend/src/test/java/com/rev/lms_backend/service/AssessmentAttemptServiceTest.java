@@ -76,12 +76,15 @@ class AssessmentAttemptServiceTest {
                         .append("assessment_name", "Quiz")
                         .append("description", "")
                         .append("version", 1)
-                        .append("question", List.of(q))
+                        .append("fixed_questions", List.of(q))
+                        .append("bank_enabled", false)
+                        .append("bank_questions", List.of())
+                        .append("bank_draw_count", 0)
                         .append("start_at", Date.from(now.minusSeconds(3600)))
                         .append("due_by", Date.from(now.plusSeconds(3600)))
                         .append("time_limit_minutes", 10)
                         .append("max_attempts", 3);
-        when(authoring.stored(7)).thenReturn(assessment);
+        when(authoring.published(7)).thenReturn(assessment);
         when(sql.lockEnrollment(2, 31)).thenReturn(true);
     }
 

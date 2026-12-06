@@ -8,8 +8,9 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
 
 import java.sql.Statement;
-import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.*;
 
 @Repository
@@ -25,7 +26,7 @@ public class AssessmentSqlRepository {
         return jdbc
                 .query(
                         "SELECT assessment_id, class_id, module_id, name, description, deleted_at"
-                            + " FROM assessments WHERE assessment_id = ?",
+                                + " FROM assessments WHERE assessment_id = ?",
                         (r, i) ->
                                 new AssessmentReference(
                                         r.getInt(1),
@@ -66,7 +67,7 @@ public class AssessmentSqlRepository {
         Integer position =
                 jdbc.queryForObject(
                         "SELECT COALESCE(MAX(position),-1)+1 FROM module_items WHERE class_id=? AND"
-                            + " module_id=?",
+                                + " module_id=?",
                         Integer.class,
                         course,
                         module);
@@ -88,8 +89,8 @@ public class AssessmentSqlRepository {
     public void update(int id, String title, String description, int author) {
         jdbc.update(
                 "UPDATE assessments SET"
-                    + " name=?,description=?,modified_at=UTC_TIMESTAMP(6),modified_by=? WHERE"
-                    + " assessment_id=?",
+                        + " name=?,description=?,modified_at=UTC_TIMESTAMP(6),modified_by=? WHERE"
+                        + " assessment_id=?",
                 title,
                 description,
                 author,
@@ -100,7 +101,7 @@ public class AssessmentSqlRepository {
     public void move(int id, String target, int author) {
         jdbc.update(
                 "UPDATE assessments SET module_id=?,modified_at=UTC_TIMESTAMP(6),modified_by=?"
-                    + " WHERE assessment_id=?",
+                        + " WHERE assessment_id=?",
                 target,
                 author,
                 id);
@@ -114,8 +115,8 @@ public class AssessmentSqlRepository {
     public void archive(int id, int author) {
         jdbc.update(
                 "UPDATE assessments SET"
-                    + " deleted_at=UTC_TIMESTAMP(6),modified_at=UTC_TIMESTAMP(6),modified_by=?"
-                    + " WHERE assessment_id=?",
+                        + " deleted_at=UTC_TIMESTAMP(6),modified_at=UTC_TIMESTAMP(6),modified_by=?"
+                        + " WHERE assessment_id=?",
                 author,
                 id);
         jdbc.update("DELETE FROM module_items WHERE assessment_id=? AND kind='ASSESSMENT'", id);
@@ -128,7 +129,7 @@ public class AssessmentSqlRepository {
     public boolean lockEnrollment(int course, int student) {
         return !jdbc.queryForList(
                         "SELECT student_id FROM student_classes WHERE class_id=? AND student_id=?"
-                            + " FOR UPDATE",
+                                + " FOR UPDATE",
                         Integer.class,
                         course,
                         student)
@@ -139,8 +140,8 @@ public class AssessmentSqlRepository {
     public List<Map<String, Object>> roster(int course) {
         return jdbc.query(
                 "SELECT u.user_id,u.first_name,u.lastname,u.email FROM student_classes sc JOIN"
-                    + " users u ON u.user_id=sc.student_id WHERE sc.class_id=? ORDER BY"
-                    + " u.lastname,u.first_name,u.user_id",
+                        + " users u ON u.user_id=sc.student_id WHERE sc.class_id=? ORDER BY"
+                        + " u.lastname,u.first_name,u.user_id",
                 (r, i) ->
                         Map.<String, Object>of(
                                 "id",
@@ -167,8 +168,9 @@ public class AssessmentSqlRepository {
         var existing =
                 jdbc.query(
                         "SELECT submitted_at,attempt_id FROM grades WHERE assessment_id=? AND"
-                            + " student_id=? FOR UPDATE",
-                        (r, i) -> new Object[] {r.getTimestamp(1), r.getString(2)},
+                                + " student_id=? FOR UPDATE",
+                        (r, i) ->
+                                new Object[] {r.getObject(1, LocalDateTime.class), r.getString(2)},
                         assessment,
                         student);
         if (existing.isEmpty()) {
@@ -181,14 +183,15 @@ public class AssessmentSqlRepository {
                     earned,
                     total,
                     feedback,
-                    Timestamp.from(submitted),
+                    LocalDateTime.ofInstant(submitted, ZoneOffset.UTC),
                     attempt);
         } else {
-            Timestamp old = (Timestamp) existing.getFirst()[0];
+            // DATETIME values in the setup file are UTC clock readings, not laptop-local times.
+            LocalDateTime old = (LocalDateTime) existing.getFirst()[0];
             String oldId = (String) existing.getFirst()[1];
             if (old == null
-                    || submitted.isAfter(old.toInstant())
-                    || submitted.equals(old.toInstant())
+                    || submitted.isAfter(old.toInstant(ZoneOffset.UTC))
+                    || submitted.equals(old.toInstant(ZoneOffset.UTC))
                             && (oldId == null || attempt.compareTo(oldId) >= 0))
                 jdbc.update(
                         "UPDATE grades SET"
@@ -197,7 +200,7 @@ public class AssessmentSqlRepository {
                         earned,
                         total,
                         feedback,
-                        Timestamp.from(submitted),
+                        LocalDateTime.ofInstant(submitted, ZoneOffset.UTC),
                         attempt,
                         assessment,
                         student);
@@ -213,7 +216,7 @@ public class AssessmentSqlRepository {
                         attempt,
                         assessment,
                         student,
-                        Timestamp.from(now),
+                        LocalDateTime.ofInstant(now, ZoneOffset.UTC),
                         student)
                 == 1;
     }

@@ -1,13 +1,19 @@
-/** Editable assessment metadata and selected bank IDs; excludes all audit fields. */
+/** Editable draft configuration. Publication and server audit fields are managed separately. */
 package com.rev.lms_backend.dto.request;
 
-/** Immutable HTTP data; authentication and audit values are supplied by the service. */
+import java.time.Instant;
+import java.util.List;
+
 public record AssessmentSaveRequest(
         String title,
         String description,
-        java.time.Instant startAt,
-        java.time.Instant dueAt,
+        Instant startAt,
+        Instant dueAt,
         Integer timeLimitMinutes,
         Integer maxAttempts,
-        java.util.List<String> questionIds,
+        List<AssessmentQuestionInput> fixedQuestions,
+        Boolean bankEnabled,
+        Integer bankDrawCount,
+        List<AssessmentQuestionInput> bankQuestions,
+        Boolean publish,
         Long version) {}

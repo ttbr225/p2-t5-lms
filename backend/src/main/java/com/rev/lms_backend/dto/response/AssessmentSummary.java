@@ -18,4 +18,43 @@ public record AssessmentSummary(
         String activeAttemptId,
         boolean completed,
         boolean archived,
-        long version) {}
+        long version,
+        String publicationStatus) {
+    /** Compatibility constructor for readers that do not attach publication metadata. */
+    public AssessmentSummary(
+            int id,
+            int course,
+            String module,
+            String title,
+            String description,
+            java.time.Instant start,
+            java.time.Instant due,
+            Integer limit,
+            int allowed,
+            int count,
+            int remaining,
+            AssessmentScore score,
+            String active,
+            boolean completed,
+            boolean archived,
+            long version) {
+        this(
+                id,
+                course,
+                module,
+                title,
+                description,
+                start,
+                due,
+                limit,
+                allowed,
+                count,
+                remaining,
+                score,
+                active,
+                completed,
+                archived,
+                version,
+                "Published");
+    }
+}

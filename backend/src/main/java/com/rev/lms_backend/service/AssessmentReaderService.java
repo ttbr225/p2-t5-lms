@@ -25,6 +25,7 @@ public class AssessmentReaderService {
     private final AssessmentAttemptService service;
     private final AssessmentAuthoringService authoring;
     private final Clock clock;
+    private final AssessmentPublicationService publication;
 
     public AssessmentReaderService(
             CourseAccessService access,
@@ -32,17 +33,25 @@ public class AssessmentReaderService {
             AssessmentAttemptRepository attempts,
             AssessmentAttemptService service,
             AssessmentAuthoringService authoring,
-            Clock clock) {
+            Clock clock,
+            AssessmentPublicationService publication) {
         this.access = access;
         this.content = content;
         this.attempts = attempts;
         this.service = service;
         this.authoring = authoring;
         this.clock = clock;
+        this.publication = publication;
     }
 
     /** One content read and one owned-history read supply every assessment row in a course. */
     public Map<Integer, AssessmentSummary> forCourse(Principal principal, int course) {
+        return forCourse(principal, course, false);
+    }
+
+    public Map<Integer, AssessmentSummary> forCourse(
+            Principal principal, int course, boolean editing) {
+        if (editing) access.requireManager(principal, course);
         access.requireReader(principal, course);
         var user = access.requireCurrent(principal);
         List<Document> mine =
@@ -52,7 +61,12 @@ public class AssessmentReaderService {
                                 .toList()
                         : List.of();
         Map<Integer, AssessmentSummary> result = new LinkedHashMap<>();
-        for (Document d : content.summaries(course)) {
+        for (Document root : content.summaries(course)) {
+            Document selected =
+                    root.get(editing ? "draft_summary" : "published_summary", Document.class);
+            if (selected == null) continue;
+            Document d = publication.identify(root, selected);
+            if (!editing) d.put("publication_status", "Published");
             int id = integer(d, "assessment_id", 0);
             result.put(
                     id,
@@ -70,7 +84,16 @@ public class AssessmentReaderService {
         var ref = authoring.reference(id);
         access.requireReader(principal, ref.courseId());
         var user = access.requireCurrent(principal);
-        Document assessment = authoring.stored(id);
+        Document root = authoring.stored(id);
+        Document assessment =
+                user.getRoles() == Roles.STUDENT
+                        ? authoring.published(id)
+                        : publication.identify(
+                                root,
+                                root.get(
+                                        root.get("published") == null ? "draft" : "published",
+                                        Document.class));
+        if (user.getRoles() == Roles.STUDENT) assessment.put("publication_status", "Published");
         List<Document> mine =
                 user.getRoles() == Roles.STUDENT
                         ? attempts.ownedHistory(id, user.getUserId()).stream()
@@ -86,9 +109,14 @@ public class AssessmentReaderService {
     public Map<String, Object> preview(Principal principal, int id) {
         var ref = authoring.reference(id);
         access.requireManager(principal, ref.courseId());
-        Document d = authoring.stored(id);
+        Document d = authoring.published(id);
         return Map.of(
-                "assessment", summary(d, List.of()), "questions", publicQuestions(questions(d)));
+                "assessment",
+                summary(d, List.of()),
+                "questions",
+                publicQuestions(com.rev.lms_backend.utils.AssessmentQuestionSelector.sample(d)),
+                "randomized",
+                Boolean.TRUE.equals(d.getBoolean("bank_enabled")));
     }
 
     /**
@@ -112,7 +140,6 @@ public class AssessmentReaderService {
                         .orElse(null);
         int allowed = integer(d, "max_attempts", 3),
                 remaining = Math.max(0, allowed - history.size());
-        boolean closed = !clock.instant().isBefore(instant(d, "due_by"));
         return new AssessmentSummary(
                 integer(d, "assessment_id", 0),
                 integer(d, "class_id", 0),
@@ -131,8 +158,9 @@ public class AssessmentReaderService {
                                 integer(latest, "earned_points", 0),
                                 integer(latest, "total_points", 0)),
                 active == null ? null : active.getString("_id"),
-                latest != null && active == null && (remaining == 0 || closed),
+                latest != null,
                 d.get("deleted_at") != null,
-                version(d));
+                version(d),
+                d.getString("publication_status"));
     }
 }

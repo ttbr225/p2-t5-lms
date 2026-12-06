@@ -29,6 +29,7 @@ export interface AssessmentSummary {
   completed: boolean;
   archived: boolean;
   version: number;
+  publicationStatus: "Draft" | "Published" | "Draft changes";
 }
 export interface Attempt {
   attemptId: string;
@@ -50,11 +51,16 @@ export interface Attempt {
   feedback: string;
   attemptsRemaining: number;
 }
+/** Each editor response contains only this assessment's private questions. */
 export interface EditorData {
   assessment: AssessmentSummary;
   moduleName: string;
-  questionIds: string[];
-  questionBank: BankQuestion[];
+  fixedQuestions: BankQuestion[];
+  bankEnabled: boolean;
+  bankDrawCount: number;
+  bankQuestions: BankQuestion[];
+  publicationStatus: string;
+  hasPublished: boolean;
 }
 export interface AssessmentDetail {
   assessment: AssessmentSummary;
@@ -73,6 +79,7 @@ export interface Roster {
   assessment: AssessmentSummary;
   students: RosterStudent[];
 }
+/** A save carries a complete draft; publishing is explicit and never implied by autosave. */
 export interface AssessmentSave {
   title: string;
   description: string;
@@ -80,7 +87,11 @@ export interface AssessmentSave {
   dueAt: string;
   timeLimitMinutes: number | null;
   maxAttempts: number;
-  questionIds: string[];
+  fixedQuestions: BankQuestion[];
+  bankEnabled: boolean;
+  bankDrawCount: number;
+  bankQuestions: BankQuestion[];
+  publish: boolean;
   version: number;
 }
 export const assessmentsPath = "/dashboard/assessments";

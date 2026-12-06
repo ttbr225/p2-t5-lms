@@ -82,7 +82,7 @@ public class AssessmentAttemptService {
                             if (prior != null) return prior;
                             Document active = attempts.active(id, user.getUserId());
                             if (active != null) return active;
-                            Document assessment = authoring.stored(id);
+                            Document assessment = authoring.published(id);
                             Instant now = clock.instant();
                             if (authoring.reference(id).archived()
                                     || assessment.get("deleted_at") != null)
@@ -108,7 +108,12 @@ public class AssessmentAttemptService {
                                             instant(assessment, "due_by"),
                                             (Integer) assessment.get("time_limit_minutes"));
                             Document snapshot =
-                                    new Document("question", questions(assessment))
+                                    new Document(
+                                                    "question",
+                                                    com.rev.lms_backend.utils
+                                                            .AssessmentQuestionSelector.select(
+                                                            assessment,
+                                                            new java.security.SecureRandom()))
                                             .append("version", version(assessment));
                             Date date = Date.from(now);
                             String attemptId = UUID.randomUUID().toString();
@@ -133,7 +138,7 @@ public class AssessmentAttemptService {
                                             .append("answers", new Document())
                                             .append("answer_revision", 0)
                                             .append("earned_points", null)
-                                            .append("total_points", questions(assessment).size())
+                                            .append("total_points", questions(snapshot).size())
                                             .append("feedback", "")
                                             .append("grade_synced", false)
                                             .append("created_at", date)
@@ -143,7 +148,7 @@ public class AssessmentAttemptService {
                             attempts.insert(created);
                             return created;
                         });
-        return response(expireIfNeeded(result), authoring.stored(id));
+        return response(expireIfNeeded(result), authoring.published(id));
     }
 
     /**
@@ -153,7 +158,7 @@ public class AssessmentAttemptService {
         var ref = authoring.reference(id);
         Users user = student(principal, ref.courseId());
         Document attempt = owned(id, attemptId, user.getUserId());
-        return response(expireIfNeeded(attempt), authoring.stored(id));
+        return response(expireIfNeeded(attempt), authoring.published(id));
     }
 
     /**
@@ -167,17 +172,17 @@ public class AssessmentAttemptService {
         Document current = owned(id, attemptId, user);
         current = expireIfNeeded(current);
         if (!"IN_PROGRESS".equals(current.getString("status")))
-            return response(current, authoring.stored(id));
+            return response(current, authoring.published(id));
         Map<String, String> answers = clean(current, input.answers());
         Document saved =
                 attempts.saveAnswers(attemptId, user, input.revision(), answers, clock.instant());
         if (saved == null) {
             Document latest = expireIfNeeded(owned(id, attemptId, user));
             if ("SUBMITTED".equals(latest.getString("status")))
-                return response(latest, authoring.stored(id));
+                return response(latest, authoring.published(id));
             throw conflict();
         }
-        return response(saved, authoring.stored(id));
+        return response(saved, authoring.published(id));
     }
 
     /**
@@ -188,7 +193,7 @@ public class AssessmentAttemptService {
         var ref = authoring.reference(id);
         int user = student(principal, ref.courseId()).getUserId();
         Document current = owned(id, attemptId, user);
-        return response(finish(current, input), authoring.stored(id));
+        return response(finish(current, input), authoring.published(id));
     }
 
     /**
@@ -334,7 +339,7 @@ public class AssessmentAttemptService {
         return new ResponseStatusException(
                 HttpStatus.CONFLICT,
                 "This attempt changed in another request or tab. Reload its saved answers before"
-                    + " continuing.");
+                        + " continuing.");
     }
 
     private ResponseStatusException missing() {

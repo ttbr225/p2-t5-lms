@@ -1,6 +1,6 @@
 /** Saves the current account's private lesson completion; no student/user ID is sent by the browser. */
 import { useState } from "react";
-import { LuCircleCheck } from "react-icons/lu";
+import ProgressIndicator from "../shared/ProgressIndicator";
 import { completeLesson } from "../../features/assessments/assessmentApi";
 import { getLearningContentErrorMessage } from "../../utils/getLearningContentErrorMessage";
 export default function LessonCompletionControl({
@@ -31,24 +31,20 @@ export default function LessonCompletionControl({
   }
   return (
     <div>
-      <button
-        type="button"
-        className={`learning-button learning-button--${done ? "secondary" : "create"}`}
-        aria-pressed={done}
-        disabled={pending}
-        onClick={() => void toggle()}
-      >
-        {done && <LuCircleCheck aria-hidden="true" />}
-        {pending
-          ? "Saving…"
-          : done
+      <ProgressIndicator
+        state={done ? "complete" : "not-started"}
+        label={
+          done
             ? taught
-              ? "Marked as taught"
-              : "Lesson completed"
+              ? "Mark lesson not taught"
+              : "Mark lesson not complete"
             : taught
-              ? "Mark as taught"
-              : "Mark lesson complete"}
-      </button>
+              ? "Mark lesson taught"
+              : "Mark lesson complete"
+        }
+        onToggle={() => void toggle()}
+        disabled={pending}
+      />
       {error && (
         <p role="alert" className="learning-error">
           {error}

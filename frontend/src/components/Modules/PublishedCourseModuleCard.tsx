@@ -1,23 +1,19 @@
-/** Published mixed content with private completion, assessment availability, and teacher roster links. */
+/** Published mixed content with private progress icons, assessment dates, scores, and teacher roster links. */
 import { Link } from "react-router";
-import {
-  LuBookOpen,
-  LuClipboardList,
-  LuLayers,
-  LuCircleCheck,
-} from "react-icons/lu";
+import { LuBookOpen, LuClipboardList, LuLayers } from "react-icons/lu";
 import type { PublishedCourseModule } from "../../interfaces/Modules/PublishedCourseModule";
 import type { AssessmentSummary } from "../../features/assessments/assessment";
 import { lessonViewPath } from "../../features/learningContent/learningContent";
 import {
   assessmentPath,
   availability,
-  dateLabel,
   previewPath,
   rosterPath,
 } from "../../features/assessments/assessment";
 import AssessmentStartButton from "../../features/assessments/AssessmentStartButton";
 import AssessmentScore from "../../features/assessments/AssessmentScore";
+import AssessmentAvailability from "../../features/assessments/AssessmentAvailability";
+import ProgressIndicator from "../shared/ProgressIndicator";
 import { useAssessmentClock } from "../../features/assessments/useAssessmentResource";
 type Props = {
   module: PublishedCourseModule;
@@ -66,7 +62,7 @@ export default function PublishedCourseModuleCard({
               : undefined;
           const window = a ? availability(a, now) : null;
           const done = item.lessonId
-            ? completed.includes(item.lessonId)
+            ? mode !== "preview" && completed.includes(item.lessonId)
             : !!a?.completed;
           return (
             <li key={item.id}>
@@ -102,20 +98,7 @@ export default function PublishedCourseModuleCard({
                   )}
                   <p className="learning-content-row__meta">{item.kind}</p>
                 </div>
-                {item.lessonId && mode !== "preview" && (
-                  <label className="lesson-completion-control">
-                    <input
-                      type="checkbox"
-                      checked={done}
-                      disabled={pending}
-                      onChange={(e) =>
-                        onComplete?.(item.lessonId!, e.target.checked)
-                      }
-                    />
-                    {mode === "teacher" ? "Taught" : "Complete"}
-                  </label>
-                )}
-                {a && mode !== "preview" && (
+                {a && (
                   <div className="assessment-row-state">
                     {mode === "teacher" ? (
                       <Link
@@ -134,31 +117,45 @@ export default function PublishedCourseModuleCard({
                             <AssessmentScore score={a.latestScore} />
                           </Link>
                         )}
-                        <div className="assessment-dates">
-                          <span>
-                            {window === "future"
-                              ? `Opens On: ${dateLabel(a.startAt)}`
-                              : window === "closed"
-                                ? `Closed On: ${dateLabel(a.dueAt)}`
-                                : `Due By: ${dateLabel(a.dueAt)}`}
-                          </span>
-                          <span>
-                            {a.attemptsRemaining} attempts left
-                            {a.activeAttemptId ? " · In progress" : ""}
-                          </span>
-                        </div>
+                        <AssessmentAvailability assessment={a} now={now} />
                       </>
                     )}
                   </div>
                 )}
-                {done && mode !== "preview" && (
-                  <LuCircleCheck
-                    className="learning-completed"
-                    role="img"
-                    aria-label={
-                      item.kind === "lesson"
-                        ? "Lesson completed"
-                        : "Assessment completed"
+                {item.lessonId ? (
+                  <ProgressIndicator
+                    state={done ? "complete" : "not-started"}
+                    label={
+                      done
+                        ? mode === "teacher"
+                          ? "Mark lesson not taught"
+                          : "Mark lesson not complete"
+                        : mode === "teacher"
+                          ? "Mark lesson taught"
+                          : "Mark lesson complete"
+                    }
+                    disabled={pending}
+                    onToggle={
+                      mode !== "preview"
+                        ? () => onComplete?.(item.lessonId!, !done)
+                        : undefined
+                    }
+                  />
+                ) : (
+                  <ProgressIndicator
+                    state={
+                      done
+                        ? "complete"
+                        : mode !== "teacher" && window === "closed"
+                          ? "missed"
+                          : "not-started"
+                    }
+                    label={
+                      done
+                        ? "Assessment completed"
+                        : mode !== "teacher" && window === "closed"
+                          ? "Assessment closed without a submission"
+                          : "Assessment not started"
                     }
                   />
                 )}

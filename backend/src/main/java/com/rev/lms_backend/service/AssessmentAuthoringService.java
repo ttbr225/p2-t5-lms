@@ -1,6 +1,5 @@
 /**
- * Creates, edits, moves, and archives assessment content using the existing course permission
- * rules.
+ * Creates assessment-owned drafts/publications and preserves identities when organizing a course.
  */
 package com.rev.lms_backend.service;
 
@@ -10,7 +9,6 @@ import com.rev.lms_backend.dto.request.*;
 import com.rev.lms_backend.dto.response.*;
 import com.rev.lms_backend.model.AssessmentReference;
 import com.rev.lms_backend.repository.*;
-import com.rev.lms_backend.utils.AssessmentDocuments;
 
 import org.bson.Document;
 import org.springframework.http.HttpStatus;
@@ -20,7 +18,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.Principal;
-import java.time.Clock;
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
@@ -34,6 +32,7 @@ public class AssessmentAuthoringService {
     private final AssessmentAttemptRepository attempts;
     private final TransactionTemplate transactions;
     private final Clock clock;
+    private final AssessmentPublicationService publication;
     private static final java.util.logging.Logger LOG =
             java.util.logging.Logger.getLogger(AssessmentAuthoringService.class.getName());
 
@@ -44,7 +43,8 @@ public class AssessmentAuthoringService {
             AssessmentContentRepository content,
             AssessmentAttemptRepository attempts,
             PlatformTransactionManager manager,
-            Clock clock) {
+            Clock clock,
+            AssessmentPublicationService publication) {
         this.access = access;
         this.modules = modules;
         this.sql = sql;
@@ -52,60 +52,16 @@ public class AssessmentAuthoringService {
         this.attempts = attempts;
         this.transactions = new TransactionTemplate(manager);
         this.clock = clock;
-    }
-
-    /** Returns a course-scoped question bank after teacher ownership/admin authorization. */
-    public List<AssessmentBankQuestion> bank(Principal principal, int course) {
-        access.requireManager(principal, course);
-        return content.bank(course).stream().map(AssessmentDocuments::bankQuestion).toList();
+        this.publication = publication;
     }
 
     /**
-     * Generates fresh question/choice UUIDs, including for an edited copy of a shared bank
-     * question.
+     * A new assessment starts with its own empty fixed list and bank, never another assessment's
+     * questions.
      */
-    public AssessmentBankQuestion addQuestion(
-            Principal principal, int course, AssessmentBankQuestionRequest input) {
-        int author = access.requireManager(principal, course).getUserId();
-        String prompt = text(input.prompt(), 1000, "Question");
-        if (input.options() == null
-                || input.options().size() < 2
-                || input.options().size() > 8
-                || input.correctIndex() == null
-                || input.correctIndex() < 0
-                || input.correctIndex() >= input.options().size())
-            throw bad("Enter 2–8 answer choices and choose one correct answer.");
-        List<Document> options = new ArrayList<>();
-        Set<String> labels = new HashSet<>();
-        String correct = null;
-        for (int i = 0; i < input.options().size(); i++) {
-            String label = text(input.options().get(i), 500, "Answer choice");
-            if (!labels.add(label)) throw bad("Answer choices must be distinct.");
-            String id = UUID.randomUUID().toString();
-            options.add(new Document("id", id).append("label", label));
-            if (i == input.correctIndex()) correct = id;
-        }
-        String id = UUID.randomUUID().toString();
-        Date now = Date.from(clock.instant());
-        Document question =
-                new Document("_id", id)
-                        .append("id", id)
-                        .append("class_id", course)
-                        .append("prompt", prompt)
-                        .append("options", options)
-                        .append("correct_option_id", correct)
-                        .append("created_at", now)
-                        .append("created_by", author)
-                        .append("modified_at", now)
-                        .append("modified_by", author);
-        content.addQuestion(question);
-        return bankQuestion(question);
-    }
-
-    /** Loads only the selected module context for a new assessment. */
     public AssessmentEditorResponse newEditor(Principal principal, int course, String module) {
         access.requireManager(principal, course);
-        var found = modules.findModule(course, module).orElseThrow(() -> missing("Module"));
+        var parent = modules.findModule(course, module).orElseThrow(() -> missing("Module"));
         AssessmentSummary blank =
                 new AssessmentSummary(
                         0,
@@ -123,49 +79,58 @@ public class AssessmentAuthoringService {
                         null,
                         false,
                         false,
-                        0);
+                        0,
+                        "Draft");
         return new AssessmentEditorResponse(
-                blank, found.name(), List.of(), bank(principal, course));
+                blank, parent.name(), List.of(), false, 0, List.of(), "Draft", false);
     }
 
-    /** Reads full questions/keys only for a manager of this assessment's own course. */
+    /** Only authorized managers receive the draft's correct answers and private question bank. */
     public AssessmentEditorResponse editor(Principal principal, int id) {
-        AssessmentReference ref = reference(id);
+        var ref = reference(id);
         access.requireManager(principal, ref.courseId());
-        Document stored = stored(id);
         if (ref.archived()) throw missing("Active assessment");
-        String name =
+        Document root = stored(id), draft = root.get("draft", Document.class);
+        return new AssessmentEditorResponse(
+                summary(root),
                 modules.findModule(ref.courseId(), ref.moduleId())
                         .map(ModuleSummary::name)
-                        .orElse("Module");
-        return new AssessmentEditorResponse(
-                summary(stored),
-                name,
-                questions(stored).stream().map(q -> q.getString("id")).toList(),
-                bank(principal, ref.courseId()));
+                        .orElse("Module"),
+                publication.fixed(draft).stream()
+                        .map(com.rev.lms_backend.utils.AssessmentDocuments::bankQuestion)
+                        .toList(),
+                Boolean.TRUE.equals(draft.getBoolean("bank_enabled")),
+                integer(draft, "bank_draw_count", 0),
+                publication.bank(draft).stream()
+                        .map(com.rev.lms_backend.utils.AssessmentDocuments::bankQuestion)
+                        .toList(),
+                publication.status(root),
+                root.get("published") != null);
     }
 
-    /** Creates SQL identity/order and Mongo content; audit values always come from the server. */
+    /**
+     * SQL identity and root audit values are server-generated. Unpublished drafts stay hidden from
+     * students.
+     */
     public AssessmentSummary create(
             Principal principal, int course, String module, AssessmentSaveRequest input) {
         int author = access.requireManager(principal, course).getUserId();
-        validate(input, false);
+        Document config = publication.configure(input, null, author);
         AtomicReference<String> inserted = new AtomicReference<>();
         try {
             return inCourse(
                     course,
                     () -> {
                         modules.findModule(course, module).orElseThrow(() -> missing("Module"));
-                        List<Document> selected = selected(course, input.questionIds());
                         int id =
                                 sql.insert(
                                         course,
                                         module,
-                                        input.title().trim(),
-                                        description(input.description()),
+                                        config.getString("assessment_name"),
+                                        config.getString("description"),
                                         author);
                         Date now = Date.from(clock.instant());
-                        Document stored =
+                        Document root =
                                 new Document("_id", UUID.randomUUID().toString())
                                         .append("assessment_id", id)
                                         .append("class_id", course)
@@ -175,10 +140,10 @@ public class AssessmentAuthoringService {
                                         .append("created_by", author)
                                         .append("modified_at", now)
                                         .append("modified_by", author);
-                        apply(stored, input, selected, author);
-                        content.insert(stored);
-                        inserted.set(stored.getString("_id"));
-                        return summary(stored);
+                        publication.setDraft(root, config, Boolean.TRUE.equals(input.publish()));
+                        content.insert(root);
+                        inserted.set(root.getString("_id"));
+                        return summary(root);
                     });
         } catch (RuntimeException failure) {
             if (inserted.get() != null)
@@ -192,41 +157,61 @@ public class AssessmentAuthoringService {
         }
     }
 
-    /** Existing attempts keep their snapshot, original time limit, and original due-date cap. */
+    /**
+     * A draft save never changes student settings. Publishing replaces only the future-attempt
+     * snapshot.
+     */
     public AssessmentSummary update(Principal principal, int id, AssessmentSaveRequest input) {
-        AssessmentReference ref = reference(id);
+        var ref = reference(id);
         int author = access.requireManager(principal, ref.courseId()).getUserId();
-        validate(input, true);
+        if (input.version() == null || input.version() < 1)
+            throw bad("Reload the assessment before saving.");
         AtomicReference<Document> before = new AtomicReference<>();
         try {
             return inCourse(
                     ref.courseId(),
                     () -> {
-                        AssessmentReference current = reference(id);
-                        if (current.archived()) throw missing("Active assessment");
-                        Document old = stored(id);
-                        if (version(old) != input.version()) throw changed();
+                        if (reference(id).archived()) throw missing("Active assessment");
+                        Document root = stored(id);
+                        if (version(root) != input.version()) throw changed();
+                        Document config =
+                                publication.configure(
+                                        input, root.get("draft", Document.class), author);
+                        Document published = root.get("published", Document.class);
+                        boolean publish = Boolean.TRUE.equals(input.publish());
                         boolean scheduleChanges =
-                                !Objects.equals(instant(old, "start_at"), input.startAt())
-                                        || !Objects.equals(instant(old, "due_by"), input.dueAt())
-                                        || !Objects.equals(
-                                                old.get("time_limit_minutes"),
-                                                input.timeLimitMinutes());
-                        if (scheduleChanges
+                                published != null
+                                        && (!Objects.equals(
+                                                        instant(published, "start_at"),
+                                                        input.startAt())
+                                                || !Objects.equals(
+                                                        instant(published, "due_by"), input.dueAt())
+                                                || !Objects.equals(
+                                                        published.get("time_limit_minutes"),
+                                                        input.timeLimitMinutes()));
+                        if (publish
+                                && scheduleChanges
                                 && attempts.forAssessment(id).stream()
                                         .anyMatch(a -> "IN_PROGRESS".equals(a.getString("status"))))
                             throw new ResponseStatusException(
                                     HttpStatus.CONFLICT,
-                                    "Students are taking this assessment. Change dates or the time"
-                                        + " limit after active attempts finish.");
-                        List<Document> selected = selected(ref.courseId(), input.questionIds());
-                        Document next = new Document(old);
-                        apply(next, input, selected, author);
-                        next.put("version", version(old) + 1);
-                        if (!content.replace(id, version(old), next)) throw changed();
-                        before.set(old);
+                                    "Students are taking this assessment. Publish changed dates or"
+                                        + " time limits after active attempts finish; you can still"
+                                        + " save a draft.");
+                        Document next = new Document(root);
+                        next.put("version", version(root) + 1);
+                        publication.setDraft(next, config, publish);
+                        next.put("modified_at", Date.from(clock.instant()));
+                        next.put("modified_by", author);
+                        if (!content.replace(id, version(root), next)) throw changed();
+                        before.set(root);
+                        Document visible = next.get("published", Document.class);
+                        if (visible == null) visible = config;
                         sql.update(
-                                id, input.title().trim(), description(input.description()), author);
+                                id,
+                                visible.getString("assessment_name"),
+                                visible.getString("description"),
+                                author);
                         return summary(next);
                     });
         } catch (RuntimeException failure) {
@@ -250,7 +235,7 @@ public class AssessmentAuthoringService {
                             throw new ResponseStatusException(
                                     HttpStatus.CONFLICT,
                                     "A student is currently taking this assessment. Wait for active"
-                                        + " attempts to finish before deleting it.");
+                                            + " attempts to finish before deleting it.");
                         Document old = stored(id), next = new Document(old);
                         Date now = Date.from(clock.instant());
                         next.put("deleted_at", now);
@@ -348,25 +333,32 @@ public class AssessmentAuthoringService {
         }
     }
 
-    /** Managers can inspect metadata without receiving a simulated student's score. */
-    public AssessmentSummary summary(Document d) {
+    /**
+     * Draft metadata supplies editor labels while student readers use the published configuration.
+     */
+    public AssessmentSummary summary(Document root) {
+        Document config =
+                root.containsKey("draft")
+                        ? publication.identify(root, root.get("draft", Document.class))
+                        : root;
         return new AssessmentSummary(
-                integer(d, "assessment_id", 0),
-                integer(d, "class_id", 0),
-                d.getString("module_id"),
-                d.getString("assessment_name"),
-                d.getString("description"),
-                instant(d, "start_at"),
-                instant(d, "due_by"),
-                (Integer) d.get("time_limit_minutes"),
-                integer(d, "max_attempts", 3),
-                integer(d, "question_count", questions(d).size()),
-                integer(d, "max_attempts", 3),
+                integer(config, "assessment_id", 0),
+                integer(config, "class_id", 0),
+                config.getString("module_id"),
+                config.getString("assessment_name"),
+                config.getString("description"),
+                instant(config, "start_at"),
+                instant(config, "due_by"),
+                (Integer) config.get("time_limit_minutes"),
+                integer(config, "max_attempts", 3),
+                integer(config, "question_count", 0),
+                integer(config, "max_attempts", 3),
                 null,
                 null,
                 false,
-                d.get("deleted_at") != null,
-                version(d));
+                config.get("deleted_at") != null,
+                version(config),
+                config.getString("publication_status"));
     }
 
     public AssessmentReference reference(int id) {
@@ -374,82 +366,14 @@ public class AssessmentAuthoringService {
     }
 
     public Document stored(int id) {
-        Document found = content.find(id);
-        if (found == null) throw missing("Assessment content");
-        return found;
+        Document value = content.find(id);
+        if (value == null) throw missing("Assessment content");
+        return value;
     }
 
-    /**
-     * Selected bank copies retain IDs and keys; later bank changes cannot rewrite an active
-     * attempt.
-     */
-    private List<Document> selected(int course, List<String> ids) {
-        Map<String, Document> bank = new HashMap<>();
-        content.bank(course).forEach(q -> bank.put(q.getString("id"), q));
-        List<Document> selected = new ArrayList<>();
-        for (String id : ids) {
-            Document q = bank.get(id);
-            if (q == null) throw bad("Choose questions from this course's question bank.");
-            if (q.getList("options", Document.class).stream()
-                    .noneMatch(
-                            o ->
-                                    Objects.equals(
-                                            o.getString("id"), q.getString("correct_option_id"))))
-                throw bad("A selected question has an invalid answer key.");
-            selected.add(
-                    new Document("id", id)
-                            .append("prompt", q.getString("prompt"))
-                            .append("options", q.get("options"))
-                            .append("correct_option_id", q.getString("correct_option_id")));
-        }
-        return selected;
-    }
-
-    private void apply(
-            Document d, AssessmentSaveRequest input, List<Document> selected, int author) {
-        d.put("assessment_name", input.title().trim());
-        d.put("description", description(input.description()));
-        d.put("question", selected);
-        d.put("question_count", selected.size());
-        d.put("start_at", Date.from(input.startAt()));
-        d.put("due_by", Date.from(input.dueAt()));
-        d.put("time_limit_minutes", input.timeLimitMinutes());
-        d.put("max_attempts", input.maxAttempts());
-        d.put("modified_at", Date.from(clock.instant()));
-        d.put("modified_by", author);
-    }
-
-    private void validate(AssessmentSaveRequest input, boolean editing) {
-        text(input.title(), 255, "Title");
-        description(input.description());
-        if (input.startAt() == null
-                || input.dueAt() == null
-                || !input.startAt().isBefore(input.dueAt()))
-            throw bad("Due by must be after opens on.");
-        if (input.timeLimitMinutes() != null && input.timeLimitMinutes() < 1)
-            throw bad("Use a positive number of minutes or no time limit.");
-        if (input.maxAttempts() == null || input.maxAttempts() < 1)
-            throw bad("Attempts allowed must be a positive whole number.");
-        if (input.questionIds() == null
-                || input.questionIds().isEmpty()
-                || input.questionIds().size() > 100
-                || input.questionIds().stream().anyMatch(Objects::isNull)
-                || new HashSet<>(input.questionIds()).size() != input.questionIds().size())
-            throw bad("Choose 1–100 distinct questions.");
-        if (editing && (input.version() == null || input.version() < 1))
-            throw bad("Reload the assessment before saving.");
-    }
-
-    private String description(String value) {
-        String result = value == null ? "" : value.trim();
-        if (result.length() > 1000) throw bad("Description must be at most 1000 characters.");
-        return result;
-    }
-
-    private String text(String value, int max, String label) {
-        if (value == null || value.isBlank() || value.trim().length() > max)
-            throw bad(label + " must contain 1–" + max + " characters.");
-        return value.trim();
+    /** Safe published configuration for attempts; all root identity checks still come from SQL. */
+    public Document published(int id) {
+        return publication.published(stored(id));
     }
 
     private <T> T inCourse(int course, Supplier<T> work) {
@@ -467,12 +391,12 @@ public class AssessmentAuthoringService {
                 LOG.severe("Assessment metadata requires reconciliation: " + id);
         } catch (RuntimeException failure) {
             original.addSuppressed(failure);
-            LOG.severe("Assessment metadata restoration failed: " + id);
+            LOG.severe("Assessment restoration failed: " + id);
         }
     }
 
-    private ResponseStatusException bad(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    private ResponseStatusException bad(String text) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, text);
     }
 
     private ResponseStatusException changed() {
@@ -480,7 +404,7 @@ public class AssessmentAuthoringService {
                 HttpStatus.CONFLICT, "This assessment changed. Reload before saving or moving it.");
     }
 
-    private ResponseStatusException missing(String item) {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND, item + " not found.");
+    private ResponseStatusException missing(String name) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, name + " not found.");
     }
 }

@@ -257,7 +257,7 @@ export default function CourseModuleCard({
                   kind={item.kind}
                   href={href}
                   editHref={href}
-                  status={item.kind === "lesson" ? item.status : ""}
+                  status={item.status}
                   canManage
                   disabled={pending}
                   first={index === 0}

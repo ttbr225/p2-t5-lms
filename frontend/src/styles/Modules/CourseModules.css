@@ -681,3 +681,8 @@
 .learning-button > svg {
   flex-shrink: 0;
 }
+
+/* Native scroll anchoring must not follow a focused row when that row changes order. */
+.learning-course-page {
+  overflow-anchor: none;
+}
