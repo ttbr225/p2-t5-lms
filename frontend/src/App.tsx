@@ -25,6 +25,7 @@ import {
   TeacherAssignmentRoster,
   TeacherAssignmentsPage,
 } from "./features/module4/TeacherAssignmentsPage";
+import AdminPage from "./features/admin/AdminPage";
 import About from "./pages/About";
 import DashboardPage from "./pages/DashboardPage";
 import LessonListPage from "./pages/LessonListPage";
@@ -98,6 +99,7 @@ function App() {
         <Route path="/admin/dashboard" element={<DashboardPage />}>
           <Route index element={<CourseManager />} />
         </Route>
+        <Route path="/admin" element={<AdminPage />} />
 
         <Route
           path="/student/notifications"

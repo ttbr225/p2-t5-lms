@@ -10,6 +10,7 @@ import com.rev.lms_backend.security.JwtService;
 import com.rev.lms_backend.dto.request.LoginRequest;
 import com.rev.lms_backend.dto.request.RegisterRequest;
 import com.rev.lms_backend.dto.response.RegisterResponse;
+import com.rev.lms_backend.enums.Roles;
 
 @Service 
 public class AuthService {
@@ -24,6 +25,12 @@ public class AuthService {
     }
 
     public RegisterResponse register(RegisterRequest request) {
+        if (request.role() == Roles.ADMIN) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Administrator accounts can only be created by an administrator."
+            );
+        }
 
         Users user = new Users();
         String hashedPassword = passwordEncoder.encode(request.password());
