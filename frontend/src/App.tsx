@@ -20,11 +20,12 @@ import {
   TeacherAssignmentRoster,
   TeacherAssignmentsPage,
 } from "./features/module4/TeacherAssignmentsPage";
-import {
-  CurriculumListPage,
-  CurriculumDetailPage,
-  CreateCurriculumPage,
-} from "./features/curriculum/CurriculumPages";
+// Course Paths — shelved until the scoped class specs are met; restore for the USP.
+// import {
+//   CurriculumListPage,
+//   CurriculumDetailPage,
+//   CreateCurriculumPage,
+// } from "./features/curriculum/CurriculumPages";
 import {
   ClassListPage,
   ClassSyllabusPage,
@@ -63,12 +64,14 @@ function App() {
             element={<AssessmentPage />}
           />
           <Route path="lessons" element={<LessonListPage />} />
+          {/* Course Paths — shelved until scoped specs are met; restore as the USP.
           <Route path="course-paths" element={<CurriculumListPage />} />
           <Route path="course-paths/new" element={<CreateCurriculumPage />} />
           <Route
             path="course-paths/:curriculumId"
             element={<CurriculumDetailPage />}
           />
+          */}
           <Route path="classes" element={<ClassListPage />} />
           <Route path="classes/:classId" element={<ClassSyllabusPage />} />
           <Route
