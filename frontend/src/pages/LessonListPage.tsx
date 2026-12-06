@@ -27,7 +27,7 @@ function mapCourseModules(
 ): LessonListItem[] {
   return courseModules.flatMap((response, index) => {
     const course = courses[index];
-    const completedLessons = new Set(response.completedLessonIds);
+    const completedLessons = new Set(response.completedLessonIds ?? []);
 
     return response.modules.flatMap((module) =>
       module.items.flatMap<LessonListItem>((item) => {
@@ -47,8 +47,7 @@ function mapCourseModules(
         }
 
         if (item.assessmentId === null) return [];
-        const assessment = response.assessments[item.assessmentId];
-        if (assessment?.archived) return [];
+        const assessment = response.assessments?.[item.assessmentId];
 
         return [{
           id: `assessment:${item.assessmentId}`,
@@ -58,8 +57,8 @@ function mapCourseModules(
           dueDate: assessment?.dueAt || null,
           totalPoints: assessment?.latestScore?.totalPoints ?? assessment?.questionCount ?? null,
           earnedPoints: assessment?.latestScore?.earnedPoints ?? null,
-          classStatus: course.isActive,
-          isCompleted: assessment?.completed ?? false,
+          classStatus: course.isActive && !assessment?.archived,
+          isCompleted: Boolean(assessment?.completed || assessment?.latestScore),
         }];
       }),
     );
