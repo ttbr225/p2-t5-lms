@@ -7,7 +7,7 @@ import type {
 
 type Props = {
   title: string;
-  destinations: CourseModule[];
+  destinations: Pick<CourseModule, "id" | "name">[];
   disabled: boolean;
   onMove: (moduleId: CourseModuleId) => void;
 };

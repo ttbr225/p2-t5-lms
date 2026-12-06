@@ -1,4 +1,5 @@
 /** @file Connects one named lesson section to the reusable rich text editor. */
+import { useState } from "react";
 import { LuBookOpen } from "react-icons/lu";
 import type { LessonContent } from "../../../interfaces/Lessons/LessonContent";
 import CollapsibleLessonSection from "../CollapsibleLessonSection";
@@ -21,6 +22,7 @@ export default function LessonEditorSection({
   onToggle,
   onChange,
 }: Props) {
+  const [opened, setOpened] = useState(false);
   return (
     <section className="lesson-form__section">
       {!required && (
@@ -33,12 +35,13 @@ export default function LessonEditorSection({
         <CollapsibleLessonSection
           title={required ? `${title} (required)` : title}
           icon={<LuBookOpen />}
+          onToggle={(open) => { if (open) setOpened(true); }}
         >
-          <LessonRichTextEditor
+          {opened && <LessonRichTextEditor
             label={`${title} content`}
             initialContent={content}
             onChange={onChange}
-          />
+          />}
         </CollapsibleLessonSection>
       </div>
     </section>
