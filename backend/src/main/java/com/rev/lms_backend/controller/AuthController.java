@@ -51,7 +51,7 @@ public class AuthController {
             .httpOnly(true)
             .secure(false) // Local HTTP development only
             .path("/")
-            .maxAge(15 * 60)
+            .maxAge(45 * 60)
             .sameSite("Lax")
             .build();
 
