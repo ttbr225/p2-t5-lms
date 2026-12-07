@@ -1,5 +1,4 @@
 import { NavLink, Outlet, useNavigate } from 'react-router';
-import { assessmentsPath } from '../features/assessments/assessment';
 import { useAuth } from '../hooks/useAuth';
 import { logout } from '../api/authService';
 import Button from '../components/Button';
@@ -25,11 +24,11 @@ export default function DashboardPage() {
                 <main className="content">
                     <nav className="m4-nav flex items-center" aria-label="Dashboard">
                         <NavLink to="." end>Home</NavLink>
-                        <NavLink to="/dashboard/classes">Classes</NavLink>
-                        <NavLink to="/dashboard/lessons">Lessons</NavLink>
-                        <NavLink to={assessmentsPath}>Assessments</NavLink>
-                        {user?.role === 'TEACHER' && (
-                            <NavLink to="/dashboard/assessments">Assessments</NavLink>
+                        {user?.role === 'STUDENT' && (
+                            <NavLink to="/dashboard/classes">Classes</NavLink>
+                        )}
+                        {(user?.role === 'STUDENT' || user?.role === 'TEACHER') && (
+                            <NavLink to="/dashboard/todo">Todo List</NavLink>
                         )}
 
                         <div className="ml-auto">

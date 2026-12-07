@@ -1902152,7 +1902152,7 @@
   const text = { bsonType: "string" };
   const date = { bsonType: "date" };
   const nullableDate = { bsonType: ["date", "null"] };
-  const audit = { created_at: date, created_by: number, modified_at: date, modified_by: number };
+  const audit = { created_at: date, created_by: number, modified_at: { bsonType: ["date", "null"] }, modified_by: { bsonType: ["int", "null"] } };
   const auditRequired = ["created_at", "created_by", "modified_at", "modified_by"];
   const option = { bsonType: "object", required: ["id", "label"], properties: { id: text, label: text } };
   // Drafts may contain unfinished text; Spring requires complete text and a valid key before publishing.

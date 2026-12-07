@@ -57,7 +57,7 @@ function App() {
             path="assessments/:assessmentId"
             element={<AssessmentDetailPage />}
           />
-          <Route path="lessons" element={<LessonListPage />} />
+          <Route path="todo" element={<LessonListPage />} />
           <Route path="classes" element={<ClassListPage />} />
           <Route path="classes/:classId" element={<ClassSyllabusPage />} />
           <Route

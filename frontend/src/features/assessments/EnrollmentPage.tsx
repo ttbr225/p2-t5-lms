@@ -51,14 +51,12 @@ export default function EnrollmentPage() {
               <div className="assessment-actions">
                 <Link
                   className="btn btn-outline"
-                  to={`/dashboard/enrollment/${c.id}`}
+                  to={courseModulesPath(c.id)}
                 >
                   Course details
                 </Link>
                 {data.enrolled.some((e) => e.id === c.id) ? (
-                  <Link className="btn btn-dark" to={courseModulesPath(c.id)}>
-                    Open modules
-                  </Link>
+                  <span className="assessment-enrolled">✓ Enrolled</span>
                 ) : (
                   <button
                     className="btn btn-dark"

@@ -3,12 +3,12 @@ import { Link, useParams } from "react-router";
 import ReviewGrid from "../../components/Reviews/ReviewGrid";
 import WriteReview from "../../components/Reviews/Write_Review";
 import { getCurrentUser } from "../../currentUser";
-import { getCourses } from "../../services/courseService";
+import { getCourseCatalog } from "../../services/courseService";
 import type { Course } from "../../types";
+import { courseModulesPath } from "../../features/learningContent/learningContent";
 import { getClassSyllabus } from "./classSyllabusService";
 import {
   classesPath,
-  classSyllabusPath,
   type ClassSyllabus,
 } from "./classSyllabus";
 import "./classSyllabus.css";
@@ -24,7 +24,7 @@ export function ClassListPage() {
 
   useEffect(() => {
     let active = true;
-    getCourses()
+    getCourseCatalog()
       .then((value) => {
         if (active) setClasses(value);
       })
@@ -54,7 +54,7 @@ export function ClassListPage() {
             <li key={cls.id}>
               <Link
                 className="syllabus-class-card"
-                to={classSyllabusPath(cls.id)}
+                to={courseModulesPath(cls.id)}
               >
                 <span
                   className="syllabus-class-cat"

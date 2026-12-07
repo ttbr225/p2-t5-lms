@@ -19,7 +19,6 @@ const MESSAGE_MAX = 2000;
 const audienceOptions: Record<'teacher' | 'admin', { value: AudienceType; label: string }[]> = {
   teacher: [
     { value: 'CLASS', label: 'Students in one of my courses' },
-    { value: 'USER', label: 'A student in my courses' },
   ],
   admin: [
     { value: 'ALL', label: 'Everyone' },

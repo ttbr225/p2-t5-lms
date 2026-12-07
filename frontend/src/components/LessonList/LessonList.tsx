@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { LuChevronDown } from 'react-icons/lu';
 
@@ -30,6 +30,31 @@ const lessonListStyles = String.raw`
   gap: 10px;
   margin: 0 0 12px;
   font-size: 1.1rem;
+}
+
+.lesson-list__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #056b9f;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.lesson-list__toggle:hover,
+.lesson-list__toggle:focus-visible {
+  background: #e8f5fc;
+  outline: none;
+}
+
+.lesson-list__toggle[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
 }
 
 .lesson-list__count {
@@ -228,6 +253,7 @@ const lessonListStyles = String.raw`
 
 export interface LessonListItem {
   id: string | number;
+  type: 'lesson' | 'assignment';
   name: string;
   Class: string;
   lessonRoute: string;
@@ -236,31 +262,53 @@ export interface LessonListItem {
   totalPoints: number | null;
   earnedPoints?: number | null;
   feedback?: string | null;
-  classStatus: boolean;
+  isArchived: boolean;
   isCompleted: boolean;
 }
 
 interface LessonListProps {
   items: LessonListItem[];
+  currentTime: number;
+  isStudent: boolean;
 }
 
-type LessonGroup = 'current' | 'completed' | 'archived';
+type LessonGroup =
+  | 'late'
+  | 'current'
+  | 'completed'
+  | 'lessons'
+  | 'oldAssignments'
+  | 'currentAssignments'
+  | 'archived';
 
 const groupLabels: Record<LessonGroup, string> = {
-  current: 'Current',
-  completed: 'Completed',
+  late: 'Late Assignments',
+  current: 'Current Lessons & Assignments',
+  completed: 'Completed Assignments and Lessons',
+  lessons: 'Lessons',
+  oldAssignments: 'Old Assignments',
+  currentAssignments: 'Current Assignments',
   archived: 'Archived',
 };
 
-function getGroup(item: LessonListItem): LessonGroup {
-  if (item.isCompleted) return 'completed';
-  return item.classStatus ? 'current' : 'archived';
+const studentGroupOrder: LessonGroup[] = ['late', 'current', 'completed', 'archived'];
+const teacherGroupOrder: LessonGroup[] = ['lessons', 'oldAssignments', 'currentAssignments', 'archived'];
+
+function getDueTime(dueDate: LessonListItem['dueDate']): number | undefined {
+  if (!dueDate) return undefined;
+  const timestamp = new Date(dueDate).getTime();
+  return Number.isNaN(timestamp) ? undefined : timestamp;
 }
 
-function getDueTime(dueDate: LessonListItem['dueDate']): number {
-  if (!dueDate) return Number.POSITIVE_INFINITY;
-  const timestamp = new Date(dueDate).getTime();
-  return Number.isNaN(timestamp) ? Number.POSITIVE_INFINITY : timestamp;
+function getGroup(item: LessonListItem, now: number, isStudent: boolean): LessonGroup {
+  if (isStudent && item.isCompleted) return 'completed';
+  if (item.isArchived) return 'archived';
+
+  if (!isStudent && item.type === 'lesson') return 'lessons';
+
+  const dueTime = item.type === 'assignment' ? getDueTime(item.dueDate) : undefined;
+  if (isStudent) return dueTime !== undefined && dueTime < now ? 'late' : 'current';
+  return dueTime !== undefined && dueTime < now ? 'oldAssignments' : 'currentAssignments';
 }
 
 function getCreationTime(createdAt: LessonListItem['createdAt']): number {
@@ -269,9 +317,39 @@ function getCreationTime(createdAt: LessonListItem['createdAt']): number {
   return Number.isNaN(timestamp) ? Number.NEGATIVE_INFINITY : timestamp;
 }
 
+function compareDueDates(a: LessonListItem, b: LessonListItem, descending = false): number {
+  const dueA = getDueTime(a.dueDate);
+  const dueB = getDueTime(b.dueDate);
+  if (dueA === undefined) return dueB === undefined ? 0 : 1;
+  if (dueB === undefined) return -1;
+  return descending ? dueB - dueA : dueA - dueB;
+}
+
+function compareItems(
+  group: LessonGroup,
+  a: LessonListItem,
+  b: LessonListItem,
+  currentTime: number,
+): number {
+  if (group === 'archived') {
+    const dueA = getDueTime(a.dueDate);
+    const dueB = getDueTime(b.dueDate);
+    if (dueA === undefined) return dueB === undefined ? 0 : 1;
+    if (dueB === undefined) return -1;
+    return Math.abs(dueA - currentTime) - Math.abs(dueB - currentTime);
+  }
+
+  if (a.type !== b.type) return a.type === 'assignment' ? -1 : 1;
+  if (a.type === 'assignment') {
+    return compareDueDates(a, b, group === 'completed' || group === 'oldAssignments');
+  }
+  return getCreationTime(b.createdAt) - getCreationTime(a.createdAt);
+}
+
 function formatDueDate(dueDate: LessonListItem['dueDate']): string {
-  if (!dueDate || Number.isNaN(getDueTime(dueDate))) return '—';
-  return new Date(dueDate).toLocaleDateString(undefined, {
+  const timestamp = getDueTime(dueDate);
+  if (timestamp === undefined) return '—';
+  return new Date(timestamp).toLocaleDateString(undefined, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -280,19 +358,21 @@ function formatDueDate(dueDate: LessonListItem['dueDate']): string {
 
 function getDateTimeAttribute(dueDate: LessonListItem['dueDate']): string | undefined {
   const timestamp = getDueTime(dueDate);
-  return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : undefined;
+  return timestamp === undefined ? undefined : new Date(timestamp).toISOString();
 }
 
 function LessonRow({
   item,
   group,
+  isStudent,
 }: {
   item: LessonListItem;
   group: LessonGroup;
+  isStudent: boolean;
 }) {
   const feedback = item.feedback?.trim();
-  const showsEarnedPoints = group !== 'current';
-  const showsViewButton = group === 'current' || item.totalPoints === null;
+  const showsEarnedPoints = isStudent && group === 'completed';
+  const showsViewButton = !isStudent || group !== 'completed' || item.totalPoints === null;
 
   return (
     <article className="lesson-list__item">
@@ -337,31 +417,34 @@ function LessonRow({
   );
 }
 
-export default function LessonList({ items }: LessonListProps) {
+export default function LessonList({ items, currentTime, isStudent }: LessonListProps) {
+  const [expanded, setExpanded] = useState<Record<LessonGroup, boolean>>({
+    late: true,
+    current: true,
+    completed: true,
+    lessons: true,
+    oldAssignments: true,
+    currentAssignments: true,
+    archived: true,
+  });
+  const groupOrder = isStudent ? studentGroupOrder : teacherGroupOrder;
   const groups = useMemo(() => {
     const grouped: Record<LessonGroup, LessonListItem[]> = {
+      late: [],
       current: [],
       completed: [],
+      lessons: [],
+      oldAssignments: [],
+      currentAssignments: [],
       archived: [],
     };
-
-    items.forEach((item) => grouped[getGroup(item)].push(item));
-    Object.values(grouped).forEach((group) =>
-      group.sort((a, b) => {
-        const dueA = getDueTime(a.dueDate);
-        const dueB = getDueTime(b.dueDate);
-        const hasDueA = Number.isFinite(dueA);
-        const hasDueB = Number.isFinite(dueB);
-        if (hasDueA && hasDueB) return dueA - dueB;
-        if (hasDueA) return -1;
-        if (hasDueB) return 1;
-        const createdOrder = getCreationTime(b.createdAt) - getCreationTime(a.createdAt);
-        return Number.isNaN(createdOrder) ? 0 : createdOrder;
-      }),
+    items.forEach((item) => grouped[getGroup(item, currentTime, isStudent)].push(item));
+    groupOrder.forEach((group) =>
+      grouped[group].sort((a, b) => compareItems(group, a, b, currentTime)),
     );
 
     return grouped;
-  }, [items]);
+  }, [currentTime, isStudent, items, groupOrder]);
 
   return (
     <section className="lesson-list" aria-labelledby="lesson-list-title">
@@ -370,27 +453,41 @@ export default function LessonList({ items }: LessonListProps) {
         <h1 id="lesson-list-title">Lessons &amp; Assignments</h1>
       </header>
 
-      {(Object.keys(groupLabels) as LessonGroup[]).map((group) => (
+      {groupOrder.map((group) => (
         <section className="lesson-list__section" key={group} aria-labelledby={`lesson-list-${group}`}>
           <h2 id={`lesson-list-${group}`}>
             {groupLabels[group]}
             <span className="lesson-list__count">{groups[group].length}</span>
+            <button
+              className="lesson-list__toggle"
+              type="button"
+              aria-expanded={expanded[group]}
+              aria-controls={`lesson-list-${group}-content`}
+              onClick={() =>
+                setExpanded((current) => ({ ...current, [group]: !current[group] }))
+              }
+            >
+              {expanded[group] ? 'Hide' : 'Show'}
+              <LuChevronDown aria-hidden="true" />
+            </button>
           </h2>
-          {groups[group].length ? (
-            <div className="lesson-list__items">
-              <div className="lesson-list__column-headings" aria-hidden="true">
-                <span>Lesson / Assignment</span>
-                <span>Due date</span>
-                <span>{group === 'current' ? 'Total points' : 'Score'}</span>
-                <span />
+          <div id={`lesson-list-${group}-content`} hidden={!expanded[group]}>
+            {groups[group].length ? (
+              <div className="lesson-list__items">
+                <div className="lesson-list__column-headings" aria-hidden="true">
+                  <span>Lesson / Assignment</span>
+                  <span>Due date</span>
+                  <span>{isStudent && group === 'completed' ? 'Score' : 'Total points'}</span>
+                  <span />
+                </div>
+                {groups[group].map((item) => (
+                  <LessonRow key={item.id} item={item} group={group} isStudent={isStudent} />
+                ))}
               </div>
-              {groups[group].map((item) => (
-                <LessonRow key={item.id} item={item} group={group} />
-              ))}
-            </div>
-          ) : (
-            <p className="lesson-list__empty">No {groupLabels[group].toLowerCase()} lessons or assessments.</p>
-          )}
+            ) : (
+              <p className="lesson-list__empty">No {groupLabels[group].toLowerCase()} lessons or assessments.</p>
+            )}
+          </div>
         </section>
       ))}
     </section>
