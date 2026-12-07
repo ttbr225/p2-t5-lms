@@ -38,18 +38,53 @@ Do not run the setup script through the backend; execute it directly in MySQL Wo
 
 ### 3. Set Up MongoDB
 
-1. Start MongoDB.
-2. Open `mongosh`:
+Install **MongoDB Community Server** and **MongoDB Shell (`mongosh`)**. Compass is optional and does not replace the server.
+
+Run the following commands from the repository root—the folder containing `backend`, `frontend`, `SQL`, and `NoSQL`.
+
+#### Start the server
+
+**macOS Terminal:**
 
 ```bash
-mongosh "mongodb://localhost:27017"
+mkdir -p NoSQL/.runtime/data
+mongod --dbpath "$PWD/NoSQL/.runtime/data" --bind_ip 127.0.0.1 --port 27017
 ```
 
-3. Load and run `NoSQL/initial_mongo_setup.js`:
+**Windows PowerShell:**
 
-```javascript
-load("C:/absolute/path/to/p2-t5-lms/NoSQL/initial_mongo_setup.js")
+```powershell
+New-Item -ItemType Directory -Force -Path ".\NoSQL\.runtime\data"
+mongod --dbpath "$PWD\NoSQL\.runtime\data" --bind_ip 127.0.0.1 --port 27017
 ```
+
+Leave this terminal running. If MongoDB is already running on port `27017`, reuse that server instead of starting another.
+
+#### Load the starting data
+
+Keep Spring stopped and complete the MySQL setup first.
+
+Open a second terminal at the repository root and run:
+
+```bash
+mongosh "mongodb://127.0.0.1:27017/lms_content" --file NoSQL/initial_mongo_setup.js
+```
+
+The script creates `lms_content`, its collections, and the starting data. It **replaces existing data in `lms_content`**; other databases are unchanged.
+
+Successful output ends with:
+
+```text
+LMS Mongo setup complete. Other databases were not changed.
+```
+
+Use this setting in `backend/.env`:
+
+```properties
+LMS_MONGO_URI=mongodb://127.0.0.1:27017/lms_content
+```
+
+Keep MongoDB running while using the application. For future sessions, restart the server with the same storage folder; only rerun the setup file when intentionally resetting the LMS data.
 
 Replace the path with the absolute path to the script on your machine.
 
@@ -97,8 +132,10 @@ Normally, there is no need to replace these placeholders with credentials direct
 Create `frontend/.env` if it does not already exist:
 
 ```properties
-VITE_API_URL=http://localhost:8080/api
+BASE_URL=http://localhost:8080/api
+
 VITE_USE_MOCK=false
+VITE_API_URL=/api
 ```
 
 - `VITE_API_URL` is the Spring Boot API base URL.
