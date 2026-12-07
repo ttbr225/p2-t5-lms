@@ -12,6 +12,7 @@ import { LuBookOpen, LuLayers, LuPlus } from "react-icons/lu";
 import type { CourseContentDrag } from "../../interfaces/Modules/CourseContentDrag";
 import { useAuth } from "../../hooks/useAuth";
 import { usePublishedCourseModules } from "../../hooks/usePublishedCourseModules";
+import { useClassAccess } from "../../hooks/useClassAccess";
 import { getLearningContentErrorMessage } from "../../utils/getLearningContentErrorMessage";
 import { courseModulesPath } from "../../features/learningContent/learningContent";
 import * as assessments from "../../features/assessments/assessmentApi";
@@ -47,6 +48,7 @@ export default function CourseModulesPage() {
   const teacherView = search.get("view") === "teacher";
   const { data, error, loading, refresh, refreshing, offset, patchCompletion } =
     usePublishedCourseModules(courseId, editing);
+  const classAccess = useClassAccess(courseId);
   const location = useLocation();
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState("");
@@ -210,7 +212,7 @@ export default function CourseModulesPage() {
             <p className="learning-eyebrow">
               Course {courseId} · Learning content
             </p>
-            <h1>{data?.courseTitle ?? "Course modules"}</h1>
+            <h1>{data?.courseTitle ?? classAccess.title ?? "Course modules"}</h1>
             <p>
               {editing
                 ? "Organize the next steps in your course."
@@ -257,11 +259,22 @@ export default function CourseModulesPage() {
           </div>
         )}
         {loading && <p role="status">Loading modules…</p>}
-        {error && (
-          <p className="learning-error" role="alert">
-            {error}
-          </p>
-        )}
+        {error &&
+          (user.role === "STUDENT" && !classAccess.isEnrolled ? (
+            <div className="learning-course-preview">
+              {classAccess.description && <p>{classAccess.description}</p>}
+              <p
+                className="learning-course-preview__hint"
+                style={{ color: "#64748b" }}
+              >
+                Enroll in this course to access its lessons.
+              </p>
+            </div>
+          ) : (
+            <p className="learning-error" role="alert">
+              {error}
+            </p>
+          ))}
         {failure && !confirmation && (
           <p className="learning-error" role="alert">
             {failure}
@@ -443,9 +456,9 @@ export default function CourseModulesPage() {
         {Number.isFinite(courseId) && (
           <ClassReviewsSection
             classId={courseId}
-            className={data?.courseTitle ?? ""}
+            className={data?.courseTitle ?? classAccess.title ?? ""}
             userId={user.userId}
-            canReview={user.role === "STUDENT"}
+            canReview={user.role === "STUDENT" && classAccess.isEnrolled}
           />
         )}
       </div>
