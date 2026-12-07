@@ -53,6 +53,24 @@ class LessonEditorServiceTest {
         when(lessons.findEditable(2,LESSON)).thenReturn(doc(LESSON));
         var result=service.load(principal,2,LESSON);assertEquals(1,result.version());assertEquals(MODULE,result.moduleId());assertNull(result.published());assertEquals("Basics",result.moduleName());
     }
+    @Test void loadRejectsMissingMongoDocumentAndMalformedIdentifiers(){
+        when(lessons.findEditable(2,LESSON)).thenReturn(null);
+        assertEquals(HttpStatus.NOT_FOUND,assertThrows(ResponseStatusException.class,
+            ()->service.load(principal,2,LESSON)).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST,assertThrows(ResponseStatusException.class,
+            ()->service.load(principal,2,"module-name")).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST,assertThrows(ResponseStatusException.class,
+            ()->service.load(principal,2,null)).getStatusCode());
+        verify(lessons,never()).findEditable(2,"module-name");
+    }
+    @Test void loadCopiesAnExistingPublishedSnapshotIntoTheEditorResponse(){
+        Document stored=doc(LESSON).append("published",new Document("name","Released lesson"));
+        when(lessons.findEditable(2,LESSON)).thenReturn(stored);
+
+        var result=service.load(principal,2,LESSON);
+
+        assertEquals("Released lesson",result.published().get("name"));
+    }
     @Test void createUsesFreshUuidAndAuthenticatedAuthor(){
         when(lessons.insertLesson(eq(2),eq(MODULE),anyString(),anyMap(),eq(false),eq(1))).thenAnswer(call->doc(call.getArgument(2)));
         var result=service.create(principal,2,MODULE,content(),false);
@@ -60,6 +78,14 @@ class LessonEditorServiceTest {
         verify(modules).lockModule(2,MODULE);verify(modules).insertLesson(2,MODULE,result.id());
         verify(lessons).insertLesson(2,MODULE,result.id(),content(),false,1);
         verify(transactions).commit(any(TransactionStatus.class));verify(transactions,never()).rollback(any());
+    }
+    @Test void createValidatesModuleIdentityAndMembershipBeforeWriting(){
+        assertEquals(HttpStatus.BAD_REQUEST,assertThrows(ResponseStatusException.class,
+            ()->service.create(principal,2,"not-a-uuid",content(),false)).getStatusCode());
+        when(modules.findModule(2,MODULE)).thenReturn(Optional.empty());
+        assertEquals(HttpStatus.NOT_FOUND,assertThrows(ResponseStatusException.class,
+            ()->service.create(principal,2,MODULE,content(),false)).getStatusCode());
+        verifyNoInteractions(lessons);
     }
     @Test void mongoFailureRollsBackSqlRegistration(){
         when(lessons.insertLesson(eq(2),eq(MODULE),anyString(),anyMap(),eq(true),eq(1)))
@@ -71,6 +97,26 @@ class LessonEditorServiceTest {
         when(lessons.saveLesson(2,LESSON,3,content(),true,1)).thenReturn(doc(LESSON).append("version",4));
         assertEquals(4,service.save(principal,2,LESSON,content(),true,3).version());
         verify(lessons).saveLesson(2,LESSON,3,content(),true,1);
+    }
+    @Test void saveRejectsStoredDocumentsWithoutRequiredSnapshotOrVersion(){
+        when(lessons.saveLesson(2,LESSON,1,content(),false,1))
+            .thenReturn(new Document("_id",LESSON).append("version",1));
+        assertEquals(HttpStatus.CONFLICT,assertThrows(ResponseStatusException.class,
+            ()->service.save(principal,2,LESSON,content(),false,1)).getStatusCode());
+        when(lessons.saveLesson(2,LESSON,1,content(),false,1))
+            .thenReturn(new Document("_id",LESSON).append("draft",new Document(content())));
+        assertEquals(HttpStatus.CONFLICT,assertThrows(ResponseStatusException.class,
+            ()->service.save(principal,2,LESSON,content(),false,1)).getStatusCode());
+    }
+    @Test void moduleEditorContextRequiresAnExistingCanonicalModule(){
+        assertEquals(HttpStatus.BAD_REQUEST,assertThrows(ResponseStatusException.class,
+            ()->service.moduleContext(principal,2,"module-name")).getStatusCode());
+        when(modules.findModule(2,MODULE)).thenReturn(Optional.empty());
+        assertEquals(HttpStatus.NOT_FOUND,assertThrows(ResponseStatusException.class,
+            ()->service.moduleContext(principal,2,MODULE)).getStatusCode());
+        when(modules.findModule(2,MODULE))
+            .thenReturn(Optional.of(new ModuleSummary(MODULE,"Basics",0,List.of())));
+        assertEquals("Basics",service.moduleContext(principal,2,MODULE).moduleName());
     }
     @Test void forgedContentAuditValuesAreRejectedBeforeWrite(){
         Map<String,Object> forged=new HashMap<>(content());forged.put("created_by",999);

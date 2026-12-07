@@ -86,6 +86,11 @@ class ModuleContentServiceTest {
         assertEquals(HttpStatus.BAD_REQUEST,assertThrows(ResponseStatusException.class,()->service.loadLesson(reader,2,"1-1-1-1-1")).getStatusCode());
         verifyNoInteractions(modules,lessons);
     }
+    @Test void rejectsNullLessonIdBeforeCheckingMembership() {
+        assertEquals(HttpStatus.BAD_REQUEST,assertThrows(ResponseStatusException.class,
+            ()->service.loadLesson(reader,2,null)).getStatusCode());
+        verifyNoInteractions(modules,lessons);
+    }
     @Test void editorModeChecksManagementBeforeReadingDrafts() {
         when(access.requireManager(reader,2)).thenThrow(new ResponseStatusException(HttpStatus.FORBIDDEN));
         assertThrows(ResponseStatusException.class,()->service.loadModules(reader,2,true));verifyNoInteractions(modules,lessons);
@@ -99,6 +104,19 @@ class ModuleContentServiceTest {
         assertEquals("Changed draft title",result.modules().getFirst().items().getFirst().title());
         assertEquals("Draft changes",result.modules().getFirst().items().getFirst().status());
         verify(access).requireManager(reader,2);verify(lessons,never()).findPublishedTitles(anyInt(),anyList());
+    }
+    @Test void editorOmitsMissingDraftsBlankTitlesAndItemsWithoutAHeader() {
+        when(modules.findModules(2)).thenReturn(List.of(new ModuleSummary(MODULE,"Basics",0,List.of())));
+        when(modules.findItems(2)).thenReturn(List.of(
+            new ModuleItemSummary("lesson-row",MODULE,"lesson",LESSON,null,0,null),
+            new ModuleItemSummary("blank-row",MODULE,"assessment",null,8,1," "),
+            new ModuleItemSummary("orphan-row",SECOND_MODULE,"assessment",null,9,0,"Orphan")));
+        when(lessons.findEditorSummaries(2,List.of(LESSON))).thenReturn(Map.of());
+
+        var result=service.loadModules(reader,2,true);
+
+        assertTrue(result.modules().getFirst().items().isEmpty());
+        assertFalse(result.canManage());
     }
 
 }

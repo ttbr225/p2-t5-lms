@@ -2,7 +2,10 @@ package com.rev.lms_backend.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -17,10 +20,13 @@ import com.rev.lms_backend.repository.NotifRepository;
 import com.rev.lms_backend.repository.ReviewRepository;
 import com.rev.lms_backend.repository.UsersRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Gauge;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -65,6 +71,36 @@ class AdminServiceTest {
         assertThrows(
                 ResponseStatusException.class,
                 () -> adminService.getDashboard("teacher@example.com"));
+    }
+
+    @Test
+    void missingAndNonAdminAccountsCannotUseAdminOperations() {
+        when(usersRepository.findByEmail("missing@example.com")).thenReturn(Optional.empty());
+        assertThrows(ResponseStatusException.class,
+                () -> adminService.getDashboard("missing@example.com"));
+
+        Users teacher = user(2, Roles.TEACHER, "Taylor", "Teacher");
+        when(usersRepository.findByEmail("teacher@example.com")).thenReturn(Optional.of(teacher));
+        assertThrows(ResponseStatusException.class,
+                () -> adminService.createAdmin("teacher@example.com",
+                        new CreateAdminRequest("New", "Admin", "new@example.com", "password")));
+        verifyNoInteractions(passwordEncoder);
+    }
+
+    @Test
+    void duplicateAdminEmailIsRejectedWithoutEncodingOrSaving() {
+        Users actor = user(1, Roles.ADMIN, "Avery", "Admin");
+        when(usersRepository.findByEmail("admin@example.com")).thenReturn(Optional.of(actor));
+        when(usersRepository.existsByEmailIgnoreCase("existing@example.com")).thenReturn(true);
+
+        var error = assertThrows(ResponseStatusException.class,
+                () -> adminService.createAdmin("admin@example.com",
+                        new CreateAdminRequest("Existing", "Admin",
+                                " Existing@Example.com ", "password")));
+
+        assertEquals(org.springframework.http.HttpStatus.CONFLICT, error.getStatusCode());
+        verify(usersRepository, never()).save(any(Users.class));
+        verifyNoInteractions(passwordEncoder);
     }
 
     @Test
@@ -145,6 +181,79 @@ class AdminServiceTest {
                 response.auditEvents().getFirst().occurredAt());
     }
 
+    @Test
+    void dashboardCountsCounterMetersAndUsesUnknownTagsWhenMissing() {
+        Users admin = user(1, Roles.ADMIN, "Avery", "Admin");
+        stubEmptyDashboard(admin);
+        Counter.builder("http.server.requests").tag("method", " ").register(meterRegistry)
+                .increment(2.4);
+
+        var response = adminService.getDashboard("admin@example.com");
+
+        assertEquals(2, response.metrics().httpRequestsSinceStartup());
+        assertEquals(1, response.trafficEndpoints().size());
+        assertEquals("UNKNOWN", response.trafficEndpoints().getFirst().method());
+        assertEquals("UNKNOWN", response.trafficEndpoints().getFirst().route());
+        assertEquals(2, response.trafficEndpoints().getFirst().requestCount());
+    }
+
+    @Test
+    void dashboardIgnoresUnrelatedAndZeroCountMeters() {
+        Users admin=user(1,Roles.ADMIN,"Avery","Admin");
+        stubEmptyDashboard(admin);
+        Counter.builder("unrelated.metric").register(meterRegistry).increment();
+        Gauge.builder("http.server.requests",new AtomicInteger(2),AtomicInteger::get)
+                .tag("method","GET").tag("uri","/gauge").register(meterRegistry);
+
+        var response=adminService.getDashboard("admin@example.com");
+
+        assertEquals(0,response.metrics().httpRequestsSinceStartup());
+        assertTrue(response.trafficEndpoints().isEmpty());
+    }
+
+    @Test
+    void auditEventsHandleMissingIdsAndUnknownActors() {
+        Users admin=user(1,Roles.ADMIN,"Avery","Admin");
+        Users noId=user(0,Roles.STUDENT,"No","Id");
+        noId.setUserId(null);
+        noId.setCreatedAt(LocalDate.of(2026,1,1));
+        when(usersRepository.findByEmail("admin@example.com")).thenReturn(Optional.of(admin));
+        when(usersRepository.findAll()).thenReturn(List.of(admin,noId));
+
+        ClassModel noIdCourse=new ClassModel();
+        noIdCourse.setClassName("Unidentified");
+        noIdCourse.setCreatedAt(LocalDate.of(2026,1,2));
+        when(classRepository.findAll()).thenReturn(List.of(noIdCourse));
+        when(classRepository.count()).thenReturn(1L);
+
+        Review unknownActor=new Review();
+        unknownActor.setUserId(99);
+        unknownActor.setClassId(77);
+        unknownActor.setCreatedAt(LocalDate.of(2026,1,3));
+        unknownActor.setModifiedAt(LocalDate.of(2026,1,4));
+        when(reviewRepository.findAll()).thenReturn(List.of(unknownActor));
+        when(notifRepository.findAll()).thenReturn(List.of());
+        when(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM student_classes",Long.class)).thenReturn(0L);
+        when(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM assessments",Long.class)).thenReturn(0L);
+
+        var response=adminService.getDashboard("admin@example.com");
+
+        assertEquals(4,response.auditEvents().size());
+        assertTrue(response.auditEvents().stream().allMatch(event->event.actorName()==null));
+        assertTrue(response.auditEvents().stream().anyMatch(event->event.summary().equals("Review for Class 77")));
+    }
+
+    @Test
+    void dashboardRejectsNullCountQueryResults() {
+        Users admin = user(1, Roles.ADMIN, "Avery", "Admin");
+        stubEmptyDashboard(admin);
+        when(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM student_classes", Long.class))
+                .thenReturn(null);
+
+        assertThrows(IllegalStateException.class,
+                () -> adminService.getDashboard("admin@example.com"));
+    }
+
     private Users user(int id, Roles role, String firstName, String lastName) {
         Users user = new Users();
         user.setUserId(id);
@@ -153,5 +262,20 @@ class AdminServiceTest {
         user.setFirstName(firstName);
         user.setLastName(lastName);
         return user;
+    }
+
+    private void stubEmptyDashboard(Users admin) {
+        when(usersRepository.findByEmail("admin@example.com")).thenReturn(Optional.of(admin));
+        when(usersRepository.findAll()).thenReturn(List.of(admin));
+        when(classRepository.findAll()).thenReturn(List.of());
+        when(reviewRepository.findAll()).thenReturn(List.of());
+        when(notifRepository.findAll()).thenReturn(List.of());
+        when(classRepository.count()).thenReturn(0L);
+        when(reviewRepository.count()).thenReturn(0L);
+        when(notifRepository.count()).thenReturn(0L);
+        when(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM student_classes", Long.class))
+                .thenReturn(0L);
+        when(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM assessments", Long.class))
+                .thenReturn(0L);
     }
 }

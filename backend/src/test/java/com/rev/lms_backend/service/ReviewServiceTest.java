@@ -2,6 +2,10 @@ package com.rev.lms_backend.service;
 
 import com.rev.lms_backend.model.Review;
 import com.rev.lms_backend.model.ReviewId;
+import com.rev.lms_backend.model.ClassModel;
+import com.rev.lms_backend.model.Users;
+import com.rev.lms_backend.dto.ReviewDTO;
+import com.rev.lms_backend.dto.ReviewAverageDTO;
 import com.rev.lms_backend.repository.ClassRepository;
 import com.rev.lms_backend.repository.ReviewRepository;
 import com.rev.lms_backend.repository.UsersRepository;
@@ -79,6 +83,61 @@ class ReviewServiceTest {
 
         assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
         verify(reviewRepository, never()).save(any(Review.class));
+    }
+
+    @Test
+    void createReviewRejectsMissingClassAndMissingUserBeforeCheckingDuplicates() {
+        Review review = new Review();
+        review.setUserId(7);
+        review.setClassId(12);
+
+        when(classRepository.existsById(12)).thenReturn(false);
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(
+                ResponseStatusException.class, () -> reviewService.createReview(review))
+                .getStatusCode());
+
+        when(classRepository.existsById(12)).thenReturn(true);
+        when(usersRepository.existsById(7)).thenReturn(false);
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(
+                ResponseStatusException.class, () -> reviewService.createReview(review))
+                .getStatusCode());
+        verify(reviewRepository, never()).existsById(any(ReviewId.class));
+    }
+
+    @Test
+    void classReviewListingJoinsStudentAndTeacherDisplayNames() {
+        Review review = new Review();
+        review.setUserId(7);
+        review.setClassId(12);
+        review.setRating(4);
+        review.setTeacherScore(5);
+        review.setContentScore(3);
+        review.setPacingScore(4);
+        review.setReviewText("Helpful course");
+        review.setLikes(2);
+        review.setDislikes(1);
+        review.setCreatedAt(LocalDate.of(2026, 1, 2));
+        ClassModel clazz = new ClassModel();
+        clazz.setClassName("Biology");
+        clazz.setTeacherId(9);
+        Users student = new Users();
+        student.setFirstName("Ada");
+        student.setLastName("Lovelace");
+        Users teacher = new Users();
+        teacher.setFirstName("Grace");
+        teacher.setLastName("Hopper");
+        when(reviewRepository.findByClassId(12)).thenReturn(java.util.List.of(review));
+        when(classRepository.getReferenceById(12)).thenReturn(clazz);
+        when(usersRepository.getReferenceById(7)).thenReturn(student);
+        when(usersRepository.getReferenceById(9)).thenReturn(teacher);
+
+        ReviewDTO result = reviewService.getReviewsForClass(12).getFirst();
+
+        assertEquals("Biology", result.getClassName());
+        assertEquals("Ada Lovelace", result.getReviewerName());
+        assertEquals("Grace Hopper", result.getInstructorName());
+        assertEquals("Helpful course", result.getReviewText());
+        assertNull(result.getUserReaction());
     }
 
     @Test
@@ -176,6 +235,26 @@ class ReviewServiceTest {
     }
 
     @Test
+    void updateReviewReactionHandlesDislikeRemovalAndLikeAddition() {
+        Review existingReview = new Review();
+        existingReview.setLikes(0);
+        existingReview.setDislikes(2);
+        when(reviewRepository.findById(new ReviewId(7, 12)))
+                .thenReturn(java.util.Optional.of(existingReview));
+        when(reviewRepository.save(any(Review.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Review updated = reviewService.updateReviewReaction(7, 12, "DISLIKE", null);
+
+        assertEquals(0, updated.getLikes());
+        assertEquals(1, updated.getDislikes());
+        when(reviewRepository.findById(new ReviewId(7, 12)))
+                .thenReturn(java.util.Optional.of(updated));
+        updated = reviewService.updateReviewReaction(7, 12, null, "LIKE");
+        assertEquals(1, updated.getLikes());
+        assertEquals(1, updated.getDislikes());
+    }
+
+    @Test
     void updateReviewReactionRejectsAnUnmatchedPreviousReaction() {
         Review existingReview = new Review();
         existingReview.setUserId(7);
@@ -201,5 +280,30 @@ class ReviewServiceTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
         verify(reviewRepository, never()).findById(any(ReviewId.class));
+    }
+
+    @Test
+    void updateReviewReactionRejectsInvalidPreviousReaction() {
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> reviewService.updateReviewReaction(7, 12, "HEART", null));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        verify(reviewRepository, never()).findById(any(ReviewId.class));
+    }
+
+    @Test
+    void averageRatingRoundsToOneDecimalAndDefaultsWhenNoReviewsExist() {
+        when(reviewRepository.averageRatingByClassId(12)).thenReturn(4.26);
+        when(reviewRepository.countByClassId(12)).thenReturn(3L);
+        ReviewAverageDTO populated = reviewService.getAverageRating(12);
+        assertEquals(4.3, populated.getAverage());
+        assertEquals(3L, populated.getCount());
+
+        when(reviewRepository.averageRatingByClassId(13)).thenReturn(null);
+        when(reviewRepository.countByClassId(13)).thenReturn(0L);
+        ReviewAverageDTO empty = reviewService.getAverageRating(13);
+        assertEquals(0.0, empty.getAverage());
+        assertEquals(0L, empty.getCount());
     }
 }

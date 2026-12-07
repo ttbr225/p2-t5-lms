@@ -54,6 +54,11 @@ class CourseManagementServiceTest {
     @Test void renameUsesTheExistingIdAndTrimmedDisplayName() {
         service.renameModule(teacher,2,A,"  New name  ");verify(sql).renameModule(2,A,"New name");verifyNoInteractions(mongo);
     }
+    @Test void canonicalUppercaseUuidPassesFormatValidationButStillUsesCourseScopedLookup() {
+        assertEquals(HttpStatus.NOT_FOUND,assertThrows(ResponseStatusException.class,
+            ()->service.renameModule(teacher,2,A.toUpperCase(Locale.ROOT),"Renamed")).getStatusCode());
+        verify(sql,never()).renameModule(anyInt(),anyString(),anyString());
+    }
     @Test void creationUsesAFreshUuidInsteadOfDerivingIdentityFromTheName() {
         when(sql.findModule(eq(2),anyString())).thenAnswer(call->Optional.of(new ModuleSummary(call.getArgument(1),"Basics",2,List.of())));
         var created=service.createModule(teacher,2,"Basics");
@@ -62,6 +67,8 @@ class CourseManagementServiceTest {
     }
     @Test void blankNameCannotWrite() {
         assertEquals(HttpStatus.BAD_REQUEST,assertThrows(ResponseStatusException.class,()->service.renameModule(teacher,2,A," ")).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST,assertThrows(ResponseStatusException.class,()->service.renameModule(teacher,2,A,null)).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST,assertThrows(ResponseStatusException.class,()->service.renameModule(teacher,2,A,"x".repeat(256))).getStatusCode());
         verifyNoInteractions(sql,mongo,transactions);
     }
     @Test void duplicateMissingAndForeignOrdersCannotWrite() {
@@ -69,6 +76,16 @@ class CourseManagementServiceTest {
         assertThrows(ResponseStatusException.class,()->service.reorderModules(teacher,2,List.of(A)));
         assertThrows(ResponseStatusException.class,()->service.reorderItems(teacher,2,A,List.of(I,B)));
         verify(sql,never()).setModuleOrder(anyInt(),anyList());verify(sql,never()).setItemOrder(anyInt(),anyString(),anyList());
+    }
+    @Test void nullAndMalformedOrdersAreRejectedBeforeAnyOrderWrite() {
+        assertEquals(HttpStatus.BAD_REQUEST,assertThrows(ResponseStatusException.class,
+            ()->service.reorderModules(teacher,2,null)).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST,assertThrows(ResponseStatusException.class,
+            ()->service.reorderItems(teacher,2,"not-a-uuid",List.of(I))).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST,assertThrows(ResponseStatusException.class,
+            ()->service.reorderItems(teacher,2,null,List.of(I))).getStatusCode());
+        verify(sql,never()).setModuleOrder(anyInt(),anyList());
+        verify(sql,never()).setItemOrder(anyInt(),anyString(),anyList());
     }
     @Test void validModuleAndMixedItemPermutationsAreSaved() {
         service.reorderModules(teacher,2,List.of(B,A));service.reorderItems(teacher,2,A,List.of(J,I));
@@ -102,6 +119,29 @@ class CourseManagementServiceTest {
         assertThrows(ResponseStatusException.class,()->service.moveLesson(teacher,2,L,A,B,5));
         verify(mongo,never()).moveLesson(anyInt(),anyString(),anyLong(),anyString(),anyInt());verify(sql,never()).moveLesson(anyInt(),anyString(),anyString());
     }
+    @Test void moveRequiresARegisteredLessonAndRecoverableSnapshot() {
+        when(sql.findLessonModule(2,L)).thenReturn(Optional.empty());
+        assertEquals(HttpStatus.NOT_FOUND,assertThrows(ResponseStatusException.class,
+            ()->service.moveLesson(teacher,2,L,A,B,null)).getStatusCode());
+
+        when(sql.findLessonModule(2,L)).thenReturn(Optional.of(A));
+        when(mongo.findForChange(2,L)).thenReturn(null);
+        assertEquals(HttpStatus.NOT_FOUND,assertThrows(ResponseStatusException.class,
+            ()->service.moveLesson(teacher,2,L,A,B,null)).getStatusCode());
+        verify(mongo,never()).moveLesson(anyInt(),anyString(),anyLong(),anyString(),anyInt());
+        verify(sql,never()).moveLesson(anyInt(),anyString(),anyString());
+    }
+    @Test void moveRejectsNegativePositionsAndReferencesMissingFromSourceOrder() {
+        assertEquals(HttpStatus.BAD_REQUEST,assertThrows(ResponseStatusException.class,
+            ()->service.moveLesson(teacher,2,L,A,B,-1)).getStatusCode());
+
+        when(sql.findItems(2)).thenReturn(List.of(
+            new ModuleItemSummary(I,A,"assessment",null,7,0,"Quiz")));
+        assertEquals(HttpStatus.NOT_FOUND,assertThrows(ResponseStatusException.class,
+            ()->service.moveLesson(teacher,2,L,A,B,null)).getStatusCode());
+        verify(mongo,never()).moveLesson(anyInt(),anyString(),anyLong(),anyString(),anyInt());
+        verify(sql,never()).moveLesson(anyInt(),anyString(),anyString());
+    }
     @Test void mongoConflictRollsBackWithoutTouchingSqlMembership() {
         doThrow(new ResponseStatusException(HttpStatus.CONFLICT)).when(mongo).moveLesson(2,L,3,B,1);
         assertThrows(ResponseStatusException.class,()->service.moveLesson(teacher,2,L,A,B,null));
@@ -113,9 +153,28 @@ class CourseManagementServiceTest {
         assertThrows(IllegalStateException.class,()->service.moveLesson(teacher,2,L,A,B,null));
         verify(mongo).restoreAfterSqlFailure(2,L,4,before);verify(transactions).rollback(any());
     }
+    @Test void sqlFailureIsPreservedWhenMongoCompensationCannotRestore() {
+        IllegalStateException failure = new IllegalStateException("SQL failure");
+        doThrow(failure).when(sql).moveLesson(2,L,B);
+        when(mongo.restoreAfterSqlFailure(2,L,4,before)).thenReturn(false);
+
+        assertSame(failure,assertThrows(IllegalStateException.class,
+            ()->service.moveLesson(teacher,2,L,A,B,null)));
+        verify(mongo).restoreAfterSqlFailure(2,L,4,before);
+    }
     @Test void deletionArchivesBeforeRemovingTheCourseReference() {
         service.deleteLesson(teacher,2,L);
         var calls=inOrder(mongo,sql);calls.verify(mongo).archiveLesson(2,L,3,1);calls.verify(sql).deleteLessonReference(2,L);
+    }
+    @Test void deletionRejectsStoredSnapshotsWithoutAUsableVersion() {
+        when(mongo.findForChange(2,L)).thenReturn(new Document("_id",L));
+        assertEquals(HttpStatus.CONFLICT,assertThrows(ResponseStatusException.class,
+            ()->service.deleteLesson(teacher,2,L)).getStatusCode());
+        when(mongo.findForChange(2,L)).thenReturn(new Document("_id",L).append("version",0));
+        assertEquals(HttpStatus.CONFLICT,assertThrows(ResponseStatusException.class,
+            ()->service.deleteLesson(teacher,2,L)).getStatusCode());
+        verify(mongo,never()).archiveLesson(anyInt(),anyString(),anyLong(),anyInt());
+        verify(sql,never()).deleteLessonReference(anyInt(),anyString());
     }
     @Test void failedSqlDeletionRetainsRecoverableContentAndCompensates() {
         doThrow(new IllegalStateException("SQL failure")).when(sql).deleteLessonReference(2,L);

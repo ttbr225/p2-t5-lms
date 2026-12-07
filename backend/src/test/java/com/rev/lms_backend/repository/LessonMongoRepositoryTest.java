@@ -10,7 +10,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
+import java.time.Instant;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -35,6 +37,14 @@ class LessonMongoRepositoryTest {
     @Test void unpublishedSnapshotIsNotReturned() {
         when(query.first()).thenReturn(new Document("published",null)); assertTrue(repository.findPublished(2,"d0ee025f-a0ab-484b-aa25-cbc28e6249c2").isEmpty());
     }
+    @Test void publishedSnapshotRequiresAStringTitle() {
+        when(query.first()).thenReturn(
+                new Document("published",new Document("name",42)),
+                new Document("published",new Document("name"," ")));
+
+        assertTrue(repository.findPublished(2,"lesson").isEmpty());
+        assertTrue(repository.findPublished(2,"lesson").isEmpty());
+    }
     @Test void absentDocumentIsNotReturned() {
         when(query.first()).thenReturn(null); assertTrue(repository.findPublished(2,"d0ee025f-a0ab-484b-aa25-cbc28e6249c2").isEmpty());
     }
@@ -42,7 +52,10 @@ class LessonMongoRepositoryTest {
         when(query.into(org.mockito.ArgumentMatchers.<Document>anyList())).thenAnswer(call->{
             List<Document> result=call.getArgument(0);
             result.add(new Document("_id","d0ee025f-a0ab-484b-aa25-cbc28e6249c2").append("published",new Document("name","First")));
-            result.add(new Document("_id","b4a71b11-4b9f-4231-a5e5-eda5e38e2ccc").append("published",null)); return result;
+            result.add(new Document("_id","b4a71b11-4b9f-4231-a5e5-eda5e38e2ccc").append("published",null));
+            result.add(new Document("_id","third").append("published",new Document("name",42)));
+            result.add(new Document("_id","fourth").append("published",new Document("name"," ")));
+            return result;
         });
         assertEquals(Map.of("d0ee025f-a0ab-484b-aa25-cbc28e6249c2","First"),repository.findPublishedTitles(2,List.of("d0ee025f-a0ab-484b-aa25-cbc28e6249c2","b4a71b11-4b9f-4231-a5e5-eda5e38e2ccc")));
         ArgumentCaptor<Bson> projection=ArgumentCaptor.forClass(Bson.class);verify(query).projection(projection.capture());
@@ -70,6 +83,14 @@ class LessonMongoRepositoryTest {
         assertFalse(created.getDate("created_at").before(before));assertTrue(created.containsKey("modified_at"));
         assertTrue(created.containsKey("modified_by"));assertNull(created.get("modified_at"));assertNull(created.get("modified_by"));
         assertNull(created.get("published"));verify(collection).insertOne(created);
+    }
+    @Test void publishOnInsertCopiesTheInitialContentIntoThePublishedSnapshot() {
+        Map<String,Object> content=Map.of("name","Published lesson");
+
+        Document created=repository.insertLesson(2,"module","lesson",content,true,1);
+
+        assertEquals(new Document(content),created.get("published",Document.class));
+        assertEquals(new Document(content),created.get("draft",Document.class));
     }
     @Test void draftSaveUpdatesModifierAndVersionWithoutChangingCreationOrPublished() {
         when(collection.findOneAndUpdate(any(Bson.class),any(Bson.class),any(com.mongodb.client.model.FindOneAndUpdateOptions.class)))
@@ -117,6 +138,18 @@ class LessonMongoRepositoryTest {
         var fields=pipeline.getValue().get(1).get("$project",Document.class);
         assertEquals(Set.of("_id","title","status"),fields.keySet());assertTrue(fields.toJson().contains("Draft changes"));
     }
+    @Test void editorSummariesSkipTitlesThatAreNotNonblankStrings() {
+        @SuppressWarnings("unchecked") var aggregate=mock(com.mongodb.client.AggregateIterable.class);
+        when(collection.aggregate(anyList())).thenReturn(aggregate);
+        when(aggregate.into(anyList())).thenAnswer(call->{
+            List<Document> result=call.getArgument(0);
+            result.add(new Document("_id","numeric").append("title",42).append("status","Draft"));
+            result.add(new Document("_id","blank").append("title"," ").append("status","Draft"));
+            return result;
+        });
+
+        assertTrue(repository.findEditorSummaries(2,List.of("numeric","blank")).isEmpty());
+    }
 
     @Test void moveChangesOnlyLocationAndModifierMetadata() {
         when(collection.findOneAndUpdate(any(Bson.class),any(Bson.class),any(com.mongodb.client.model.FindOneAndUpdateOptions.class)))
@@ -149,6 +182,116 @@ class LessonMongoRepositoryTest {
         ArgumentCaptor<Bson> filter=ArgumentCaptor.forClass(Bson.class);
         verify(collection).replaceOne(filter.capture(),any(Document.class));
         assertTrue(filter.getValue().toBsonDocument(Document.class,MongoClientSettings.getDefaultCodecRegistry()).toJson().contains("4"));
+    }
+
+    @Test void creationDatesSkipDocumentsWithoutTimestamps() {
+        when(query.into(org.mockito.ArgumentMatchers.<Document>anyList())).thenAnswer(call -> {
+            List<Document> result = call.getArgument(0);
+            result.add(new Document("_id", "one").append("created_at", new Date(1000)));
+            result.add(new Document("_id", "two").append("created_at", null));
+            return result;
+        });
+
+        assertEquals(Instant.ofEpochMilli(1000),
+                repository.findCreationDates(2, List.of("one", "two")).get("one"));
+        assertFalse(repository.findCreationDates(2, List.of("one", "two")).containsKey("two"));
+    }
+
+    @Test void draftTitlesAndEditorSnapshotsAreReadIndependentlyFromPublishedContent() {
+        when(query.into(org.mockito.ArgumentMatchers.<Document>anyList())).thenAnswer(call -> {
+            List<Document> result = call.getArgument(0);
+            result.add(new Document("_id", "one").append("draft", new Document("name", "Draft")));
+            result.add(new Document("_id", "two").append("draft", null));
+            result.add(new Document("_id", "three").append("draft", new Document("name", 42)));
+            return result;
+        });
+        assertEquals(Map.of("one", "Draft"),
+                repository.findDraftTitles(2, List.of("one", "two")));
+
+        Document editable = new Document("_id", "one").append("draft", new Document("name", "Draft"));
+        when(query.first()).thenReturn(editable);
+        assertSame(editable, repository.findEditable(2, "one"));
+        assertSame(editable, repository.findForChange(2, "one"));
+    }
+
+    @Test void emptyDateTitleAndSummaryBatchesSkipMongoQueries() {
+        assertTrue(repository.findCreationDates(2, List.of()).isEmpty());
+        assertTrue(repository.findDraftTitles(2, List.of()).isEmpty());
+        assertTrue(repository.findEditorSummaries(2, List.of()).isEmpty());
+        verifyNoInteractions(collection);
+    }
+    @Test void closesConfiguredClientWithoutOpeningAConnection() {
+        LessonMongoRepository configured=new LessonMongoRepository("mongodb://localhost:27017");
+
+        assertDoesNotThrow(configured::close);
+    }
+
+    @Test void mongoWriteFailuresBecomeSafeServiceUnavailableErrors() {
+        doThrow(new MongoException("private connection detail"))
+                .when(collection).insertOne(any(Document.class));
+        ResponseStatusException insertFailure = assertThrows(ResponseStatusException.class,
+                () -> repository.insertLesson(2, "module", "lesson",
+                        Map.of("name", "Lesson"), false, 1));
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, insertFailure.getStatusCode());
+
+        when(collection.findOneAndUpdate(any(Bson.class), any(Bson.class), any(
+                com.mongodb.client.model.FindOneAndUpdateOptions.class)))
+                .thenThrow(new MongoException("private connection detail"));
+        ResponseStatusException saveFailure = assertThrows(ResponseStatusException.class,
+                () -> repository.saveLesson(2, "lesson", 1,
+                        Map.of("name", "Changed"), false, 1));
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, saveFailure.getStatusCode());
+        assertFalse(saveFailure.getReason().contains("private connection detail"));
+    }
+
+    @Test void metadataCasConflictsAndRestoreFailuresAreReportedSafely() {
+        when(collection.findOneAndUpdate(any(Bson.class), any(Bson.class), any(
+                com.mongodb.client.model.FindOneAndUpdateOptions.class))).thenReturn(null);
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
+                () -> repository.moveLesson(2, "lesson", 1, "target", 1)).getStatusCode());
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
+                () -> repository.archiveLesson(2, "lesson", 1, 1)).getStatusCode());
+
+        when(collection.replaceOne(any(Bson.class), any(Document.class)))
+                .thenThrow(new MongoException("private connection detail"));
+        ResponseStatusException restoreFailure = assertThrows(ResponseStatusException.class,
+                () -> repository.restoreAfterSqlFailure(2, "lesson", 2, new Document()));
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, restoreFailure.getStatusCode());
+        assertFalse(restoreFailure.getReason().contains("private connection detail"));
+    }
+
+    @Test void activeModuleContentChecksLessonsAndAssessmentsAndHandlesUnavailableStore() {
+        ResponseStatusException unavailable = assertThrows(ResponseStatusException.class,
+                () -> repository.hasActiveModuleContent(2, "module"));
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, unavailable.getStatusCode());
+
+        @SuppressWarnings("unchecked") MongoCollection<Document> assessmentCollection =
+                mock(MongoCollection.class);
+        @SuppressWarnings("unchecked") FindIterable<Document> assessmentQuery =
+                mock(FindIterable.class);
+        when(assessmentCollection.find(any(Bson.class))).thenReturn(assessmentQuery);
+        when(assessmentQuery.projection(any(Bson.class))).thenReturn(assessmentQuery);
+        ReflectionTestUtils.setField(repository, "assessments", assessmentCollection);
+
+        when(query.first()).thenReturn(null);
+        when(assessmentQuery.first()).thenReturn(null);
+        assertFalse(repository.hasActiveModuleContent(2, "module"));
+
+        when(query.first()).thenReturn(new Document("_id", "lesson"));
+        clearInvocations(assessmentCollection);
+        assertTrue(repository.hasActiveModuleContent(2, "module"));
+        verify(assessmentCollection).find(any(Bson.class));
+
+        when(query.first()).thenReturn(null);
+        clearInvocations(assessmentCollection);
+        when(assessmentQuery.first()).thenReturn(new Document("_id", "assessment"));
+        assertTrue(repository.hasActiveModuleContent(2, "module"));
+
+        when(assessmentQuery.first()).thenThrow(new MongoException("private connection detail"));
+        ResponseStatusException failure = assertThrows(ResponseStatusException.class,
+                () -> repository.hasActiveModuleContent(2, "module"));
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, failure.getStatusCode());
+        assertFalse(failure.getReason().contains("private connection detail"));
     }
 
 }
