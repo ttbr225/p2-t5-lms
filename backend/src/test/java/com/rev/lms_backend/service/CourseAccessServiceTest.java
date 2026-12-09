@@ -71,6 +71,15 @@ class CourseAccessServiceTest {
             Integer.class, 9, 2)).thenReturn(0);
         assertStatus(HttpStatus.FORBIDDEN, () -> access.requireReader(principal, 9));
     }
+    @Test void rejectsEnrollmentRowsWithNoCountAndAccountsWithoutIds() {
+        when(jdbc.queryForObject("SELECT COUNT(*) FROM student_classes WHERE class_id = ? AND student_id = ?",
+            Integer.class, 9, 2)).thenReturn(null);
+        assertStatus(HttpStatus.FORBIDDEN, () -> access.requireReader(principal, 9));
+
+        user.setUserId(null);
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> access.requireReader(principal, 9));
+        assertStatus(HttpStatus.FORBIDDEN, () -> access.requireManager(principal, 9));
+    }
     @Test void rejectsIncompleteAccount() {
         user.setRoles(null);
         assertStatus(HttpStatus.UNAUTHORIZED, () -> access.requireReader(principal, 9)); verifyNoInteractions(courses, jdbc);
@@ -94,4 +103,59 @@ class CourseAccessServiceTest {
         assertSame(user,access.requireManager(principal,9));assertTrue(access.canManage(principal,9));
     }
 
+    @Test void nullAndBlankPrincipalNamesAreRejectedBeforeDatabaseReads() {
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> access.requireReader(() -> null, 9));
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> access.requireReader(() -> " ", 9));
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> access.requireManager(null, 9));
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> access.requireManager(() -> null, 9));
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> access.requireCurrent(() -> " "));
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> access.requireManager(() -> " ", 9));
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> access.requireCurrent(() -> null));
+        verifyNoInteractions(users, courses, jdbc);
+    }
+
+    @Test void managerLookupRejectsInvalidCourseAndMissingAccountOrCourse() {
+        assertStatus(HttpStatus.BAD_REQUEST, () -> access.requireManager(principal, 0));
+        when(users.findByEmail(principal.getName())).thenReturn(Optional.empty());
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> access.requireManager(principal, 9));
+
+        when(users.findByEmail(principal.getName())).thenReturn(Optional.of(user));
+        when(courses.findById(9)).thenReturn(Optional.empty());
+        assertStatus(HttpStatus.NOT_FOUND, () -> access.requireManager(principal, 9));
+    }
+
+    @Test void canManageReturnsFalseForMissingIdentityAndCourse() {
+        assertFalse(access.canManage(null, 9));
+        when(users.findByEmail(principal.getName())).thenReturn(Optional.empty());
+        assertFalse(access.canManage(principal, 9));
+
+        when(users.findByEmail(principal.getName())).thenReturn(Optional.of(user));
+        when(courses.findById(9)).thenReturn(Optional.empty());
+        assertFalse(access.canManage(principal, 9));
+
+        when(courses.findById(9)).thenReturn(Optional.of(course));
+        user.setUserId(null);
+        assertFalse(access.canManage(principal, 9));
+
+        user.setUserId(2);
+        user.setRoles(null);
+        assertFalse(access.canManage(principal, 9));
+    }
+
+    @Test void requireCurrentRejectsDeletedAndIncompleteAccounts() {
+        when(users.findByEmail(principal.getName())).thenReturn(Optional.empty());
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> access.requireCurrent(principal));
+
+        user.setUserId(null);
+        when(users.findByEmail(principal.getName())).thenReturn(Optional.of(user));
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> access.requireCurrent(principal));
+
+        user.setUserId(2);
+        user.setRoles(null);
+        assertStatus(HttpStatus.UNAUTHORIZED, () -> access.requireCurrent(principal));
+    }
+
+    @Test void requireCurrentReturnsACompleteAccount() {
+        assertSame(user, access.requireCurrent(principal));
+    }
 }

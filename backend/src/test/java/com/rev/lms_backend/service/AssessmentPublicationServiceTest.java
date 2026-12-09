@@ -148,6 +148,37 @@ class AssessmentPublicationServiceTest {
     }
 
     @Test
+    void selectorRejectsDrawCountsOutsideTheAvailableBank() {
+        Document noDraw = new Document("fixed_questions", List.of())
+                                .append("bank_enabled", true)
+                                .append("bank_draw_count", 0)
+                                .append("bank_questions", List.of());
+        assertThrows(IllegalArgumentException.class,
+                                () -> AssessmentQuestionSelector.select(noDraw, new Random(1)));
+
+        Document tooMany = new Document("fixed_questions", List.of())
+                                .append("bank_enabled", true)
+                                .append("bank_draw_count", 2)
+                                .append("bank_questions", List.of(new Document("id", "one")));
+        assertThrows(IllegalArgumentException.class,
+                                () -> AssessmentQuestionSelector.select(tooMany, new Random(1)));
+    }
+
+    @Test
+    void enabledBankDrawAndPositiveTimeLimitProduceTheRequestedQuestionCount() {
+        Document config = service.configure(
+                request("Quiz", now, now.plusSeconds(60), 30, 2,
+                        List.of(), true, 1, List.of(question("bank")), true),
+                null,
+                11);
+
+        assertEquals(1, config.getInteger("question_count"));
+        assertEquals(30, config.getInteger("time_limit_minutes"));
+        assertTrue(config.getBoolean("bank_enabled"));
+        assertEquals(1, config.getInteger("bank_draw_count"));
+    }
+
+    @Test
     void incompleteEmptyQuestionDraftCanBeSavedButNotPublished() {
         var blank =
                 new AssessmentQuestionInput(
@@ -262,5 +293,180 @@ class AssessmentPublicationServiceTest {
         var snapshot = AssessmentQuestionSelector.select(config, new Random(1));
         service.fixed(config).getFirst().put("prompt", "Edited later");
         assertEquals("Original", snapshot.getFirst().getString("prompt"));
+    }
+
+    @Test
+    void publishRequiresValidTitleScheduleTimeLimitAndAttemptAllowance() {
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(request(" ", now, now.plusSeconds(60), null, 3,
+                        List.of(question("q")), false, 0, List.of(), true), null, 11));
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(request("x".repeat(256), now, now.plusSeconds(60), null, 3,
+                        List.of(question("q")), false, 0, List.of(), true), null, 11));
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(request("Quiz", now, now, null, 3,
+                        List.of(question("q")), false, 0, List.of(), true), null, 11));
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(request("Quiz", now, now.plusSeconds(60), 0, 3,
+                        List.of(question("q")), false, 0, List.of(), true), null, 11));
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(request("Quiz", now, now.plusSeconds(60), null, 0,
+                        List.of(question("q")), false, 0, List.of(), true), null, 11));
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(request("Quiz", null, now.plusSeconds(60), null, 3,
+                        List.of(question("q")), false, 0, List.of(), true), null, 11));
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(request("Quiz", now, null, null, 3,
+                        List.of(question("q")), false, 0, List.of(), true), null, 11));
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(request("Quiz", now, now.plusSeconds(60), null, null,
+                        List.of(question("q")), false, 0, List.of(), true), null, 11));
+    }
+
+    @Test
+    void normalizingQuestionsRejectsNullDuplicatesInvalidChoicesAndMissingCorrectAnswers() {
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(input(Arrays.asList((AssessmentQuestionInput) null),
+                        false, 0, List.of(), false), null, 11));
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(input(List.of(question("same"), question("same")),
+                        false, 0, List.of(), false), null, 11));
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(input(List.of(new AssessmentQuestionInput(
+                        "q", "Question", List.of(
+                                new AssessmentOptionInput("same", "A"),
+                                new AssessmentOptionInput("same", "B")), "same")),
+                        false, 0, List.of(), false), null, 11));
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(input(List.of(new AssessmentQuestionInput(
+                        "q", "Question", List.of(
+                                new AssessmentOptionInput("a", "A"),
+                                new AssessmentOptionInput("b", "B")), "missing")),
+                        false, 0, List.of(), false), null, 11));
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(input(List.of(new AssessmentQuestionInput(
+                        "q", "Question", null, "a")),
+                        false, 0, List.of(), false), null, 11));
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(input(List.of(new AssessmentQuestionInput(
+                        "q", "Question", Arrays.asList(null,
+                                new AssessmentOptionInput("b", "B")), "b")),
+                        false, 0, List.of(), false), null, 11));
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(input(List.of(new AssessmentQuestionInput(
+                        "q", "Question", List.of(
+                                new AssessmentOptionInput(null, "A"),
+                                new AssessmentOptionInput("b", "B")), "b")),
+                        false, 0, List.of(), false), null, 11));
+    }
+
+    @Test
+    void choiceAndAnswerOnlyEditsUpdateQuestionAuditMetadata() {
+        Document original = service.configure(
+                input(List.of(question("q")), false, 0, List.of(), true), null, 11);
+        Document old = service.fixed(original).getFirst();
+        List<Document> oldOptions = old.getList("options", Document.class);
+        var samePromptChangedChoice = new AssessmentQuestionInput(
+                old.getString("id"),
+                old.getString("prompt"),
+                List.of(
+                        new AssessmentOptionInput(
+                                oldOptions.getFirst().getString("id"), "Reworded choice"),
+                        new AssessmentOptionInput(
+                                oldOptions.get(1).getString("id"), oldOptions.get(1).getString("label"))),
+                old.getString("correct_option_id"));
+        Document changedOptions = service.configure(
+                input(List.of(samePromptChangedChoice), false, 0, List.of(), false),
+                original, 12);
+        assertEquals(12, service.fixed(changedOptions).getFirst().getInteger("modified_by"));
+
+        var sameQuestionChangedAnswer = new AssessmentQuestionInput(
+                old.getString("id"),
+                old.getString("prompt"),
+                oldOptions.stream()
+                        .map(option -> new AssessmentOptionInput(
+                                option.getString("id"), option.getString("label")))
+                        .toList(),
+                oldOptions.get(1).getString("id"));
+        Document changedAnswer = service.configure(
+                input(List.of(sameQuestionChangedAnswer), false, 0, List.of(), false),
+                original, 13);
+        assertEquals(13, service.fixed(changedAnswer).getFirst().getInteger("modified_by"));
+    }
+
+    @Test
+    void bankDrawAndPublishedQuestionCountMustStayWithinAvailableQuestions() {
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(input(List.of(), true, 0,
+                        List.of(question("q")), true), null, 11));
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(input(List.of(), false, -1,
+                        List.of(question("q")), false), null, 11));
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(input(List.of(), false, 2,
+                        List.of(question("q")), false), null, 11));
+        assertThrows(ResponseStatusException.class,
+                () -> service.configure(input(List.of(), false, 0,
+                        List.of(), true), null, 11));
+    }
+
+    @Test
+    void publishedConfigurationCarriesRootIdentityAndFallsBackToRootVersion() {
+        Document root = new Document("_id", "root")
+                .append("assessment_id", 7)
+                .append("class_id", 2)
+                .append("module_id", "module")
+                .append("version", 5)
+                .append("publication_status", "Published");
+        Document config = service.configure(
+                input(List.of(question("q")), false, 0, List.of(), true), null, 11);
+        root.put("published", config);
+
+        Document published = service.published(root);
+
+        assertEquals(7, published.getInteger("assessment_id"));
+        assertEquals("root", published.getString("_id"));
+        assertEquals(5L, published.getLong("version"));
+        assertEquals("Published", published.getString("publication_status"));
+        assertFalse(service.metadata(config).containsKey("fixed_questions"));
+    }
+
+    @Test
+    void nullDraftCollectionsAndQuestionIdsAreNormalizedWithoutInventingPublications() {
+        var emptyDraft = new AssessmentSaveRequest(
+                "Quiz", null, now, now.plusSeconds(60), null, 3,
+                null, false, null, null, false, null);
+        Document empty = service.configure(emptyDraft, null, 11);
+        assertEquals("", empty.getString("description"));
+        assertTrue(service.fixed(empty).isEmpty());
+        assertTrue(service.bank(empty).isEmpty());
+
+        var questionWithoutId = new AssessmentQuestionInput(
+                null, "Prompt",
+                List.of(new AssessmentOptionInput("temporary-a", "A"),
+                        new AssessmentOptionInput("temporary-b", "B")),
+                "temporary-a");
+        Document normalized = service.configure(
+                input(List.of(questionWithoutId), false, 0, null, false), null, 11);
+        assertDoesNotThrow(() -> UUID.fromString(service.fixed(normalized).getFirst().getString("id")));
+        assertDoesNotThrow(() -> UUID.fromString(service.fixed(normalized).getFirst()
+                .getList("options", Document.class).getFirst().getString("id")));
+
+        Document withoutStatus = new Document("version", 4);
+        assertEquals("Published", service.status(withoutStatus));
+        Document publishedRoot = new Document("assessment_id", 9)
+                .append("version", 4)
+                .append("published_version", 7L)
+                .append("published", normalized);
+        assertEquals(7L, service.published(publishedRoot).getLong("version"));
+    }
+
+    private AssessmentSaveRequest request(
+            String title, Instant start, Instant due, Integer limit, Integer attempts,
+            List<AssessmentQuestionInput> fixed, boolean enabled, int draw,
+            List<AssessmentQuestionInput> bank, boolean publish) {
+        return new AssessmentSaveRequest(
+                title, "Description", start, due, limit, attempts, fixed,
+                enabled, draw, bank, publish, 1L);
     }
 }

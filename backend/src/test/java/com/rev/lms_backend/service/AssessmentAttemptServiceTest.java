@@ -201,4 +201,252 @@ class AssessmentAttemptServiceTest {
                                 new AssessmentAnswersRequest(Map.of("question", "wrong"), 1)));
         verify(attempts).saveAnswers(id, 31, 1, Map.of("question", "wrong"), now);
     }
+
+    @Test
+    void startRequiresAStudentValidRequestIdAndEnrollment() {
+        var invalidId = assertThrows(ResponseStatusException.class,
+                () -> service.start(principal, 7, "not-a-uuid"));
+        assertEquals(400, invalidId.getStatusCode().value());
+
+        when(sql.lockEnrollment(2, 31)).thenReturn(false);
+        var notEnrolled = assertThrows(ResponseStatusException.class,
+                () -> service.start(principal, 7, request));
+        assertEquals(403, notEnrolled.getStatusCode().value());
+        verify(attempts, never()).insert(any());
+    }
+
+    @Test
+    void activeAttemptIsResumedWithoutConsumingAnotherAttempt() {
+        Document current = active(now.plusSeconds(50));
+        when(attempts.active(7, 31)).thenReturn(current);
+
+        var response = service.start(principal, 7, request);
+
+        assertEquals(id, response.attemptId());
+        verify(attempts, never()).insert(any());
+        verify(attempts).count(7, 31);
+    }
+
+    @Test
+    void deletedOrExpiredAssessmentsCannotBeStarted() {
+        when(authoring.reference(7))
+                .thenReturn(
+                                new AssessmentReference(7, 2, "module", "Quiz", "", false),
+                                new AssessmentReference(7, 2, "module", "Quiz", "", true));
+        var deleted = assertThrows(ResponseStatusException.class,
+                () -> service.start(principal, 7, request));
+        assertEquals(409, deleted.getStatusCode().value());
+
+        when(authoring.reference(7))
+                .thenReturn(new AssessmentReference(7, 2, "module", "Quiz", "", false));
+        assessment.put("due_by", Date.from(now.minusSeconds(1)));
+        var expired = assertThrows(ResponseStatusException.class,
+                () -> service.start(principal, 7, UUID.randomUUID().toString()));
+        assertEquals(403, expired.getStatusCode().value());
+        verify(attempts, never()).insert(any());
+    }
+
+    @Test
+    void saveRejectsUnknownQuestionsAndForgedOptions() {
+        Document current = active(now.plusSeconds(90));
+        when(attempts.owned(id, 7, 31)).thenReturn(current);
+
+        var unknownQuestion = assertThrows(ResponseStatusException.class,
+                () -> service.save(principal, 7, id,
+                                new AssessmentAnswersRequest(Map.of("forged", "right"), 2)));
+        assertEquals(400, unknownQuestion.getStatusCode().value());
+
+        var unknownOption = assertThrows(ResponseStatusException.class,
+                () -> service.save(principal, 7, id,
+                                new AssessmentAnswersRequest(Map.of("question", "forged"), 2)));
+        assertEquals(400, unknownOption.getStatusCode().value());
+        verify(attempts, never()).saveAnswers(anyString(), anyInt(), anyLong(), anyMap(), any());
+    }
+
+    @Test
+    void saveIgnoresBlankAnswersAndReturnsThePersistedRevision() {
+        Document current = active(now.plusSeconds(90));
+        Document saved = active(now.plusSeconds(90));
+        saved.put("answer_revision", 3);
+        when(attempts.owned(id, 7, 31)).thenReturn(current);
+        when(attempts.saveAnswers(id, 31, 2, Map.of(), now)).thenReturn(saved);
+
+        var response = service.save(principal, 7, id,
+                new AssessmentAnswersRequest(Map.of("question", "  "), 2));
+
+        assertEquals(3, response.revision());
+        verify(attempts).saveAnswers(id, 31, 2, Map.of(), now);
+    }
+
+    @Test
+    void saveTreatsNullAnswerMapsAndNullChoicesAsUnanswered() {
+        Document current = active(now.plusSeconds(90));
+        Document saved = active(now.plusSeconds(90));
+        saved.put("answer_revision", 3);
+        when(attempts.owned(id, 7, 31)).thenReturn(current);
+        when(attempts.saveAnswers(id, 31, 2, Map.of(), now)).thenReturn(saved);
+
+        assertEquals(3, service.save(principal, 7, id,
+                new AssessmentAnswersRequest(null, 2)).revision());
+
+        Map<String, String> nullChoice = new HashMap<>();
+        nullChoice.put("question", null);
+        when(attempts.owned(id, 7, 31)).thenReturn(current);
+        when(attempts.saveAnswers(id, 31, 2, Map.of(), now)).thenReturn(saved);
+        assertEquals(3, service.save(principal, 7, id,
+                new AssessmentAnswersRequest(nullChoice, 2)).revision());
+        verify(attempts, times(2)).saveAnswers(id, 31, 2, Map.of(), now);
+    }
+
+    @Test
+    void saveAfterSubmissionReturnsTheFinalResultWithoutWritingAnswers() {
+        Document submitted = active(now.plusSeconds(90));
+        submitted.put("status", "SUBMITTED");
+        submitted.put("earned_points", 1);
+        submitted.put("submitted_at", Date.from(now));
+        when(attempts.owned(id, 7, 31)).thenReturn(submitted);
+
+        var response = service.save(principal, 7, id,
+                new AssessmentAnswersRequest(Map.of("question", "wrong"), 2));
+
+        assertEquals("SUBMITTED", response.status());
+        verify(attempts, never()).saveAnswers(anyString(), anyInt(), anyLong(), anyMap(), any());
+    }
+
+    @Test
+    void failedAtomicSaveReloadsAttemptAndConflictsWhenStillActive() {
+        Document current = active(now.plusSeconds(90));
+        when(attempts.owned(id, 7, 31)).thenReturn(current);
+        when(attempts.saveAnswers(id, 31, 2, Map.of("question", "wrong"), now)).thenReturn(null);
+
+        var error = assertThrows(ResponseStatusException.class,
+                () -> service.save(principal, 7, id,
+                                new AssessmentAnswersRequest(Map.of("question", "wrong"), 2)));
+
+        assertEquals(409, error.getStatusCode().value());
+        verify(attempts, times(2)).owned(id, 7, 31);
+    }
+
+    @Test
+    void failedAtomicSaveReturnsTheOtherRequestSubmission() {
+        Document current = active(now.plusSeconds(90));
+        Document submitted = active(now.plusSeconds(90));
+        submitted.put("status", "SUBMITTED");
+        submitted.put("earned_points", 1);
+        when(attempts.owned(id, 7, 31)).thenReturn(current, submitted);
+        when(attempts.saveAnswers(id, 31, 2, Map.of("question", "wrong"), now))
+                .thenReturn(null);
+
+        var response = service.save(principal, 7, id,
+                new AssessmentAnswersRequest(Map.of("question", "wrong"), 2));
+
+        assertEquals("SUBMITTED", response.status());
+        verify(attempts, times(2)).owned(id, 7, 31);
+    }
+
+    @Test
+    void successfulManualSubmissionGradesAndSynchronizesOnce() {
+        Document current = active(now.plusSeconds(90));
+        Document finished = new Document(current);
+        finished.put("status", "SUBMITTED");
+        finished.put("earned_points", 1);
+        finished.put("submitted_at", Date.from(now));
+        when(attempts.owned(id, 7, 31)).thenReturn(current);
+        when(attempts.finish(eq(id), eq(2L), anyMap(), eq(1), eq(1),
+                eq(now), eq(now), eq(false))).thenReturn(finished);
+
+        var response = service.submit(principal, 7, id,
+                new AssessmentAnswersRequest(Map.of("question", "right"), 2));
+
+        assertEquals("SUBMITTED", response.status());
+        assertEquals(1, response.earnedPoints());
+        verify(sync).sync(finished);
+    }
+
+    @Test
+    void staleManualSubmissionCannotFinishANewerAnswerRevision() {
+        Document current = active(now.plusSeconds(90));
+        current.put("answer_revision", 3);
+        when(attempts.owned(id, 7, 31)).thenReturn(current);
+
+        var error = assertThrows(ResponseStatusException.class,
+                () -> service.submit(principal, 7, id,
+                        new AssessmentAnswersRequest(Map.of("question", "right"), 2)));
+
+        assertEquals(409, error.getStatusCode().value());
+        verify(attempts, never()).finish(anyString(), anyLong(), anyMap(),
+                anyInt(), anyInt(), any(), any(), anyBoolean());
+    }
+
+    @Test
+    void finalizationReportsDeletedAttemptsAndExhaustedCompareAndSetRetries() {
+        Document current = active(now.plusSeconds(90));
+        when(attempts.owned(id, 7, 31)).thenReturn(current);
+        when(attempts.finish(eq(id), eq(2L), anyMap(), eq(1), eq(1),
+                eq(now), eq(now), eq(false))).thenReturn(null);
+        when(attempts.find(id)).thenReturn(null);
+        assertEquals(404, assertThrows(ResponseStatusException.class,
+                () -> service.submit(principal, 7, id,
+                        new AssessmentAnswersRequest(Map.of("question", "right"), 2)))
+                .getStatusCode().value());
+
+        clearInvocations(attempts);
+        when(attempts.owned(id, 7, 31)).thenReturn(current);
+        when(attempts.find(id)).thenReturn(current, current, current, current);
+        when(attempts.finish(eq(id), eq(2L), anyMap(), eq(1), eq(1),
+                eq(now), eq(now), eq(false))).thenReturn(null, null, null, null);
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+                () -> service.submit(principal, 7, id,
+                        new AssessmentAnswersRequest(Map.of("question", "right"), 2)))
+                .getStatusCode().value());
+        verify(attempts, times(4)).finish(eq(id), eq(2L), anyMap(), eq(1), eq(1),
+                eq(now), eq(now), eq(false));
+    }
+
+    @Test
+    void repeatedSubmissionReturnsExistingGradeAndSyncFailureIsRetryable() {
+        Document submitted = active(now.plusSeconds(90));
+        submitted.put("status", "SUBMITTED");
+        submitted.put("earned_points", 1);
+        when(attempts.owned(id, 7, 31)).thenReturn(submitted);
+        doThrow(new IllegalStateException("SQL unavailable")).when(sync).sync(submitted);
+
+        var response = service.submit(principal, 7, id,
+                new AssessmentAnswersRequest(Map.of(), 2));
+
+        assertEquals("SUBMITTED", response.status());
+        verify(sync).sync(submitted);
+        verify(attempts, never()).finish(anyString(), anyLong(), anyMap(),
+                anyInt(), anyInt(), any(), any(), anyBoolean());
+    }
+
+    @Test
+    void expiredAttemptReadFinalizesFromServerSavedAnswers() {
+        Document current = active(now.minusSeconds(1));
+        Document finished = new Document(current);
+        finished.put("status", "SUBMITTED");
+        finished.put("earned_points", 1);
+        finished.put("submitted_at", current.getDate("deadline_at"));
+        when(attempts.owned(id, 7, 31)).thenReturn(current);
+        when(attempts.finish(eq(id), eq(2L), anyMap(), eq(1), eq(1),
+                eq(now.minusSeconds(1)), eq(now), eq(true))).thenReturn(finished);
+
+        var response = service.load(principal, 7, id);
+
+        assertEquals("SUBMITTED", response.status());
+        verify(attempts).finish(id, 2L, Map.of("question", "right"), 1, 1,
+                now.minusSeconds(1), now, true);
+    }
+
+    @Test
+    void malformedAndMissingOwnedAttemptIdsAreRejected() {
+        var malformed = assertThrows(ResponseStatusException.class,
+                () -> service.load(principal, 7, "bad-id"));
+        assertEquals(400, malformed.getStatusCode().value());
+
+        when(attempts.owned(id, 7, 31)).thenReturn(null);
+        var missing = assertThrows(ResponseStatusException.class,
+                () -> service.load(principal, 7, id));
+        assertEquals(404, missing.getStatusCode().value());
+    }
 }

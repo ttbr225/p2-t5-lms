@@ -55,6 +55,31 @@ class ModuleSqlRepositoryTest {
         assertEquals(id,repository.findModules(2).getFirst().id());assertEquals("Renamed",repository.findModules(2).getFirst().name());
         assertEquals(m1,repository.findLessonModule(2,lessonId).orElseThrow());
     }
+
+    @Test void lessonInsertionLocksItsModuleAndRecountsCourseLessons() {
+        repository.lockModule(2,m1);
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> repository.lockModule(2,other));
+
+        String addedLesson=UUID.randomUUID().toString();
+        repository.insertLesson(2,m1,addedLesson);
+
+        assertEquals(m1,repository.findLessonModule(2,addedLesson).orElseThrow());
+        assertEquals(2,jdbc.queryForObject(
+                "SELECT lesson_count FROM classes WHERE class_id=2",Integer.class));
+        assertEquals(2,jdbc.queryForObject(
+                "SELECT position FROM module_items WHERE lesson_id=?",Integer.class,addedLesson));
+    }
+
+    @Test void emptyModuleDeletionAndContentChecksRespectAssessmentArchiveState() {
+        assertFalse(repository.hasModuleContent(2,m2));
+        repository.deleteEmptyModule(2,m2);
+        assertTrue(repository.findModule(2,m2).isEmpty());
+        assertTrue(repository.hasModuleContent(2,m1));
+
+        jdbc.update("UPDATE assessments SET module_id=?,deleted_at=CURRENT_TIMESTAMP WHERE assessment_id=7",m2);
+        assertFalse(repository.hasModuleContent(2,m2));
+    }
     @Test void assignmentMetadataProtectsAnOtherwiseUnregisteredModule() {
         assertFalse(repository.hasModuleContent(2,m2));
         jdbc.update("UPDATE assessments SET module_id=? WHERE assessment_id=7",m2);

@@ -36,5 +36,22 @@ class AssessmentRulesTest {
         assertEquals("yellow", AssessmentRules.scoreBand(65, 100));
         assertEquals("light-green", AssessmentRules.scoreBand(80, 100));
         assertEquals("dark-green", AssessmentRules.scoreBand(90, 100));
+        assertEquals("red", AssessmentRules.scoreBand(0, 0));
+    }
+
+    @Test
+    void deadlineRejectsMissingOrInvalidWindowValues() {
+        Instant start = Instant.parse("2026-12-06T12:00:00Z");
+        Instant due = start.plusSeconds(60);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> AssessmentRules.deadline(null, due, null));
+        assertThrows(IllegalArgumentException.class,
+                () -> AssessmentRules.deadline(start, null, null));
+        assertThrows(IllegalArgumentException.class,
+                () -> AssessmentRules.deadline(due, start, null));
+        assertThrows(IllegalArgumentException.class,
+                () -> AssessmentRules.deadline(start, due, 0));
+        assertEquals(due, AssessmentRules.deadline(start, due, 1));
     }
 }
